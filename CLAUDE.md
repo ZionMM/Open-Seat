@@ -1,0 +1,71 @@
+# Open Seat
+
+## Problem
+Marcy fellows want to meet people outside their cohort, but existing
+friend groups and awkwardness make it hard to start.
+
+## Must-have features (in build order)
+1. See upcoming hangouts: title, time, place, spots left, host, "What to expect"
+2. Host a hangout, rejecting bad input
+3. Join a hangout with first name and cohort, blocking joins when full
+4. "Help me host": AI suggests a title, plan and welcome note the user can edit
+5. Category tags and filter: games, study, food, other
+
+## Not included
+Accounts, chat, comments, homework Q&A, profiles, notifications,
+editing or deleting events.
+
+## Stack
+Python, Flask, SQLite, HTML/CSS, pytest. Gemini for feature 4.
+
+## Structure
+- src/main.py: starts the app
+- src/routes.py: pages and forms
+- src/data_layer.py: all data reading and writing
+- src/ai_client.py: AI calls
+- src/templates/ and src/static/: HTML and CSS
+- tests/: one test file per module
+
+## Design
+Mobile-friendly, simple, easy to read. Font: Inter.
+
+| Role | Light | Dark |
+|---|---|---|
+| Text | #0f0800 | #fff8f0 |
+| Background | #c3dfea | #112831 |
+| Primary (buttons) | #b47c04 | #fbc44b |
+| Secondary (buttons) | #d16347 | #d16347 |
+| Accent (tags) | #90d0c3 | #2f6f62 |
+
+- Text on primary and secondary buttons is #0f0800 in both themes.
+- Text on accent tags uses the theme's text color.
+- Define colors once as CSS variables.
+- Follow the device's light/dark setting by default.
+- Add a toggle button that remembers the user's choice.
+- Never rely on color alone to show meaning.
+
+## Rules for data and forms
+- All host and join fields are required.
+- Event date/time must be in the future.
+- Max spots must be a whole number of 1 or more.
+- The same first name and cohort can't join a hangout twice.
+- Show a friendly error message and keep what the user typed.
+- Collect only first name and cohort. Never send names to the AI.
+- If the AI call fails, the host form must still work.
+
+## How to work with me
+- I'm a Python learner. Explain changes in plain words.
+- Show a plan and wait for my OK before editing.
+- Build one small feature at a time, with a test.
+- Don't add a package, file or feature I didn't ask for without asking.
+- Run the tests before saying something is done, and tell me the result.
+- Tell me how to check the change in the browser.
+- If something is unclear, ask instead of guessing.
+- Don't commit or push unless I ask.
+- Never commit .env or put secrets in code.
+
+## Commands
+- Set up: python3 -m venv .venv && source .venv/bin/activate
+- Install: pip install -r requirements.txt
+- Run: python3 -m src.main
+- Test: python3 -m pytest
