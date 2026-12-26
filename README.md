@@ -1,39 +1,8 @@
-# [PROJECT NAME]
+# Open Seat
 
 [One sentence: what this project does and who it's for.]
 
-> **DELETE THIS BOX: How to use this template**
->
-> This template is for any project you build with AI and will talk about in an interview (e6, TIAA and future partners). It works for **Software Engineering** and **Data Analytics** projects.
->
-> **Two rules for the whole repo:**
-> - Every **grey box** like this one is an instruction for you. Read it, follow it, then **delete it**.
-> - Every **`[BRACKETED]`** phrase is a placeholder. Replace it with your own words.
->
-> **Setup steps**
-> 1. Click **Use this template → Create a new repository** (top of this page). Don't fork it.
-> 2. **Name your repo after your project**, not "Interview_AI_Project_Template" (for example, `cohort-connect` or `incident-log-summarizer`). Add a one-line description. If you already created it with the template name, go to **Settings → General → Repository name** and rename it.
-> 3. Make the repo **public** so interviewers can open it.
-> 4. Clone it, then read the **SWE Fellow** or **DA Fellow** section under [Repo Structure](#repo-structure) and set up your folders.
-> 5. Keep the [`ai/`](ai/) folder filled in **as you build**, not the night before. It is your interview prep.
->
-> **Before you share the link, check off every item** (then delete this whole box, checklist included):
-> - [ ] Repo renamed to your project's name, with a description
-> - [ ] Every grey box deleted and every `[BRACKETED]` placeholder replaced
-> - [ ] `LICENSE` has your name and the year
-> - [ ] Example files deleted or replaced: `data/raw/sample_data.csv`, `src/example.py`, `tests/test_example.py`, `ai/images/workflow-example.svg` (if you didn't use it)
-> - [ ] Every checklist in this repo, including this one, deleted
-> - [ ] Unused folders deleted, and only your track's heading kept under [Repo Structure](#repo-structure) (SWE or DA)
-> - [ ] `requirements.txt` lists only what your project uses
-> - [ ] No API keys, passwords or private data committed (keep them in `.env`, which is ignored)
-> - [ ] Tests pass: `pytest`
-> - [ ] You opened the repo link in a private browser window to check that someone else can see it
-
----
-
 ## Stakeholder & Business Problem
-
-> **DELETE THIS BOX:** Lead with people, not tools. In 3–5 sentences: who has the problem, what it costs them (time, money, missed help, outages, errors), and how you know. If you talked to real users or a stakeholder, say who (role, not name) and what they told you. Building a product? Name the **end user**: the people who use it directly or are affected by it. Doing an analysis? Name the **stakeholder** and the decision your analysis supports.
 
 **Who it's for:** [The stakeholder or end user, e.g., "fellows in the newest cohort who need help with setup"]
 
@@ -46,8 +15,6 @@
 ---
 
 ## Methodology
-
-> **DELETE THIS BOX:** How you built the product or ran the analysis, step by step. An interviewer should be able to follow your process without reading code. Include the decisions you made and the alternatives you didn't choose.
 
 **Approach:** [In 2–3 sentences, how the project works, from input to result]
 
@@ -74,8 +41,6 @@
 
 ## Takeaways
 
-> **DELETE THIS BOX:** What the stakeholder or end user gets out of this, what it can't do yet, and what's next. For a **product**: what it lets people do now, and any result (people used it, time saved, questions answered). For an **analysis**: your top findings in plain words, what you recommend, and how confident you are. Use a number wherever you honestly can.
-
 - **Stakeholder / End User Impact**
   - [Finding or outcome 1, with a number if you have one, e.g., "Matched 12 questions to fellows in other cohorts in the first week"]
   - [Finding or outcome 2]
@@ -92,8 +57,6 @@
 ---
 
 ## How to Run
-
-> **DELETE THIS BOX:** Someone who has never seen your repo should be able to run it from these steps alone. Test them on a fresh clone. Delete any step you don't need, and add your own.
 
 **Requirements:** Python [3.11+] ([JavaScript projects: Node 20+; replace these steps with your `npm` steps])
 
@@ -123,8 +86,6 @@ pytest
 
 ## Testing & Verification
 
-> **DELETE THIS BOX:** Interviewers will ask "How do you know it works?" Answer it here. It's fine if AI helped you write tests, **as long as you can explain each one**: what it checks, why that matters, and what would break if the code were wrong. List your most important checks below and put the full detail in [`ai/validation.md`](ai/validation.md).
->
 > - **SWE:** test functions and endpoints with normal input, bad input and edge cases (empty, missing, duplicate, very large).
 > - **DA:** test your data and results: row counts, no unexpected missing values, valid ranges, no duplicate IDs, totals that match the source, a hand-checked calculation.
 
@@ -140,8 +101,6 @@ pytest
 
 ## AI Use Throughout the Project
 
-> **DELETE THIS BOX:** A short summary here; the detail lives in the [`ai/`](ai/) folder. Interviewers want to see that you **directed** the AI, **checked** what it produced and can **explain** the result. Name your tools and models.
-
 **Tools and models:** [e.g., Claude Code with Sonnet for building; Opus for planning; ChatGPT for a second opinion on one bug]
 
 **How I worked with AI:** [2–3 sentences. Full workflow: [`ai/workflow.md`](ai/workflow.md)]
@@ -155,8 +114,6 @@ pytest
 ---
 
 ## Repo Structure
-
-> **DELETE THIS BOX:** Read the section for your track below. **Keep only your track's heading and tree, delete the other one**, then edit your tree so it matches your repo exactly. Delete the grey boxes inside it too. Some projects use folders from both tracks; that's fine, just show what's really there.
 
 ### SWE Fellow
 
@@ -179,8 +136,6 @@ pytest
     └── test_data_layer.py
 ```
 
-> **DELETE THIS BOX: Folders and interview tips for SWE Fellows**
->
 > **Folders**
 > - Put application code in `src/`, split into **modules with one job each**: `main.py` (starts the app), `routes.py` or `api/` (endpoints), `data_layer.py` or `db.py` (reads and writes data), `models.py` (data shapes), plus modules for your features (`matcher.py`, `ai_client.py`).
 > - Keep the code that calls an AI model in its own module (for example `ai_client.py`) so you can swap models or fake it in tests.
@@ -218,8 +173,6 @@ pytest
     └── test_data.py       # Checks on your data and results
 ```
 
-> **DELETE THIS BOX: Folders and interview tips for DA Fellows**
->
 > **Folders**
 > - Work in **notebooks (`.ipynb`) or scripts (`.py`)** in `analysis/`, numbered in the order they run. You don't need a `src/` folder; delete it unless you move reusable cleaning or calculation functions there so your notebooks and tests can import them.
 > - `data/raw/` holds the original files untouched; `data/processed/` holds what your code produces, so anyone can recreate it. Fill in `data/README.md` with the source and a data dictionary.
@@ -239,6 +192,6 @@ pytest
 
 ## Author
 
-**[YOUR NAME]** · [LinkedIn URL] · [Portfolio URL, optional]
+**Zion McLeod** · [LinkedIn](www.linkedin.com/in/zionmmcleod)
 
 Built as part of The Marcy Lab School Fellowship. Licensed under the [MIT License](LICENSE).
