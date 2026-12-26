@@ -10,8 +10,7 @@ pytest
 # jupyter
 
 # Software Engineering: uncomment what you use
-# fastapi
-# uvicorn
+flask
 # requests
 
 # AI APIs: uncomment if your code calls a model directly
