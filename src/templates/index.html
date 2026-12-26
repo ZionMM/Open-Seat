@@ -2,4 +2,25 @@
 
 {% block content %}
 <h1>Open Seat</h1>
+<h2>Upcoming hangouts</h2>
+
+{% if hangouts %}
+<ul class="hangout-list">
+  {% for hangout in hangouts %}
+  <li class="card">
+    <h3>{{ hangout.title }}</h3>
+    <dl class="details">
+      <div><dt>When</dt><dd>{{ hangout.starts_at | friendly_time }}</dd></div>
+      <div><dt>Where</dt><dd>{{ hangout.place }}</dd></div>
+      <div><dt>Host</dt><dd>{{ hangout.host }}</dd></div>
+      <div><dt>Spots left</dt><dd>{{ hangout.spots_left }}</dd></div>
+    </dl>
+    <h4>What to expect</h4>
+    <p>{{ hangout.what_to_expect }}</p>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p>No hangouts yet. Check back soon!</p>
+{% endif %}
 {% endblock %}
