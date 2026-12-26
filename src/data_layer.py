@@ -1,1 +1,77 @@
 """Data layer: everything that reads or writes the database or files."""
+
+import sqlite3
+from contextlib import closing
+from datetime import datetime
+from pathlib import Path
+
+# The database file sits in the project's main folder. Git ignores *.db files.
+DEFAULT_DATABASE = Path(__file__).resolve().parent.parent / "open_seat.db"
+
+
+def connect(database):
+    """Open the database. Rows can be read by column name, like row["title"]."""
+    connection = sqlite3.connect(database)
+    connection.row_factory = sqlite3.Row
+    return connection
+
+
+def create_tables(database):
+    """Create the hangouts table if it doesn't exist yet."""
+    with closing(connect(database)) as connection, connection:
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS hangouts (
+                id INTEGER PRIMARY KEY,
+                title TEXT NOT NULL,
+                starts_at TEXT NOT NULL,
+                place TEXT NOT NULL,
+                max_spots INTEGER NOT NULL,
+                host TEXT NOT NULL,
+                what_to_expect TEXT NOT NULL
+            )
+            """
+        )
+
+
+def add_hangout(database, title, starts_at, place, max_spots, host, what_to_expect):
+    """Save one hangout. starts_at is a datetime."""
+    with closing(connect(database)) as connection, connection:
+        # The ? marks keep user text separate from the SQL, so it can't run as SQL.
+        connection.execute(
+            """
+            INSERT INTO hangouts
+                (title, starts_at, place, max_spots, host, what_to_expect)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (title, to_text(starts_at), place, max_spots, host, what_to_expect),
+        )
+
+
+def count_hangouts(database):
+    """Return how many hangouts are saved, including past ones."""
+    with closing(connect(database)) as connection:
+        return connection.execute("SELECT COUNT(*) FROM hangouts").fetchone()[0]
+
+
+def get_upcoming_hangouts(database):
+    """Return hangouts that haven't started yet, soonest first."""
+    with closing(connect(database)) as connection:
+        rows = connection.execute(
+            "SELECT * FROM hangouts WHERE starts_at > ? ORDER BY starts_at",
+            (to_text(datetime.now()),),
+        ).fetchall()
+
+    hangouts = []
+    for row in rows:
+        hangout = dict(row)
+        hangout["starts_at"] = datetime.fromisoformat(row["starts_at"])
+        # Nobody can join yet, so every spot is open. Joining will change this.
+        hangout["spots_left"] = row["max_spots"]
+        hangouts.append(hangout)
+    return hangouts
+
+
+def to_text(moment):
+    """Turn a datetime into text like 2027-01-05T18:00, which sorts by date."""
+    return moment.isoformat(timespec="minutes")
