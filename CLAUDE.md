@@ -10,13 +10,14 @@ friend groups and awkwardness make it hard to start.
 3. Join a hangout with first name and cohort, blocking joins when full
 4. "Help me host": AI suggests a title, plan and welcome note the user can edit
 5. Category tags and filter: games, study, food, other
+6. My hangouts: show the hangouts this browser joined, marked "Joined"
 
 ## Not included
 Accounts, chat, comments, homework Q&A, profiles, notifications,
 editing or deleting events.
 
 ## Stack
-Python, Flask, SQLite, HTML/CSS, pytest. Gemini for feature 4.
+Python, Flask, SQLite, HTML/CSS, pytest, python-dotenv. Gemini for feature 4.
 
 ## Structure
 - src/main.py: starts the app
@@ -51,6 +52,8 @@ Mobile-friendly, simple, easy to read. Font: Inter.
 - The same first name and cohort can't join a hangout twice.
 - Show a friendly error message and keep what the user typed.
 - Collect only first name and cohort. Never send names to the AI.
+- Remember joins in a permanent Flask session (a signed cookie). Save only
+  hangout IDs in it, never names or cohorts.
 - If the AI call fails, the host form must still work.
 
 ## How to work with me
@@ -63,9 +66,11 @@ Mobile-friendly, simple, easy to read. Font: Inter.
 - If something is unclear, ask instead of guessing.
 - Don't commit or push unless I ask.
 - Never commit .env or put secrets in code.
+- Tests must work without .env: pass create_app() a fake secret_key.
 
 ## Commands
 - Set up: python3 -m venv .venv && source .venv/bin/activate
 - Install: pip install -r requirements.txt
+- Secrets: cp .env.example .env, then set SECRET_KEY (the app needs it to start)
 - Run: python3 -m src.main
 - Test: python3 -m pytest

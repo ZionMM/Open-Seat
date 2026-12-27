@@ -11,8 +11,8 @@ pytest
 
 # Software Engineering: uncomment what you use
 flask
+python-dotenv
 # requests
 
 # AI APIs: uncomment if your code calls a model directly
 # anthropic
-# python-dotenv

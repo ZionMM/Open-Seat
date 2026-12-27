@@ -15,9 +15,21 @@ def database(tmp_path):
 
 
 @pytest.fixture
-def client(database):
+def app(database):
+    # A fake key, so tests never read the real .env file.
+    return create_app(database, secret_key="test-key")
+
+
+@pytest.fixture
+def client(app):
     # The test client visits pages without starting a real server.
-    return create_app(database).test_client()
+    return app.test_client()
+
+
+@pytest.fixture
+def other_client(app):
+    # A second browser visiting the same app. It has its own cookies.
+    return app.test_client()
 
 
 def test_homepage_shows_open_seat(client):
@@ -189,11 +201,11 @@ def test_join_rejects_blank_field_and_keeps_the_other(client, database, name):
     assert spots_left(database) == 7
 
 
-def test_join_rejects_duplicate_even_with_extra_spaces(client, database):
+def test_join_rejects_duplicate_even_with_extra_spaces(client, other_client, database):
     client.post("/host", data=VALID_FORM)
     client.post("/hangouts/1/join", data=JOIN_FORM)
 
-    response = client.post(
+    response = other_client.post(
         "/hangouts/1/join", data={"first_name": " ana ", "cohort": "Fall   2026"}
     )
 
@@ -202,12 +214,14 @@ def test_join_rejects_duplicate_even_with_extra_spaces(client, database):
     assert spots_left(database) == 6
 
 
-def test_full_hangout_has_no_join_form(client, database):
+def test_full_hangout_has_no_join_form(client, other_client, database):
     client.post("/host", data={**VALID_FORM, "max_spots": "1"})
     client.post("/hangouts/1/join", data=JOIN_FORM)
 
-    page = client.get("/").text
-    response = client.post("/hangouts/1/join", data={**JOIN_FORM, "first_name": "Bo"})
+    page = other_client.get("/").text
+    response = other_client.post(
+        "/hangouts/1/join", data={**JOIN_FORM, "first_name": "Bo"}
+    )
 
     assert "This hangout is full." in page
     assert 'action="/hangouts/1/join"' not in page
@@ -241,3 +255,96 @@ def test_reminder_is_a_calendar_file_with_an_alert(client):
     # Commas, semicolons and line breaks must be marked with a backslash.
     assert "SUMMARY:Chess\\, tea\\; fun\r\n" in response.text
     assert "DESCRIPTION:Host: Sam\\nOne\\nTwo\r\n" in response.text
+
+
+# --- My hangouts ---
+
+def my_section(page):
+    """Return only the "My hangouts" part of the homepage."""
+    return page.split("My hangouts</h2>")[1].split("Upcoming hangouts</h2>")[0]
+
+
+def upcoming_section(page):
+    """Return only the "Upcoming hangouts" part, without the pop-ups."""
+    return page.split("Upcoming hangouts</h2>")[1].split("<dialog")[0]
+
+
+def test_joined_hangout_moves_to_my_hangouts(client):
+    client.post("/host", data=VALID_FORM)
+    client.post("/host", data={**VALID_FORM, "title": "Trivia"})
+    assert "You haven't joined any hangouts yet." in client.get("/").text
+
+    client.post("/hangouts/1/join", data=JOIN_FORM)
+    page = client.get("/").text
+
+    assert "Chess Club" in my_section(page)
+    assert "Joined" in my_section(page)
+    assert "Trivia" not in my_section(page)
+    assert "Trivia" in upcoming_section(page)
+    assert "Chess Club" not in upcoming_section(page)
+    assert "Joined" not in upcoming_section(page)
+    # The pop-up says so too, instead of offering the form again.
+    assert "You've joined this hangout." in page
+    assert 'action="/hangouts/1/join"' not in page
+
+
+def test_message_when_every_hangout_is_joined(client):
+    client.post("/host", data=VALID_FORM)
+    client.post("/hangouts/1/join", data=JOIN_FORM)
+
+    assert "No other hangouts right now." in upcoming_section(client.get("/").text)
+
+
+def test_other_browser_cannot_see_my_joins(client, other_client):
+    client.post("/host", data=VALID_FORM)
+    client.post("/hangouts/1/join", data=JOIN_FORM)
+
+    page = other_client.get("/").text
+
+    assert "You haven't joined any hangouts yet." in my_section(page)
+    assert "Chess Club" in upcoming_section(page)
+    assert "You've joined" not in page
+    assert "Ana" not in page
+
+
+def test_failed_joins_are_not_remembered(client, other_client):
+    client.post("/host", data={**VALID_FORM, "max_spots": "1"})
+    client.post("/hangouts/1/join", data=JOIN_FORM)
+
+    blank = other_client.post("/hangouts/1/join", data={})
+    duplicate = other_client.post("/hangouts/1/join", data=JOIN_FORM)
+    full = other_client.post("/hangouts/1/join", data={**JOIN_FORM, "first_name": "Bo"})
+
+    assert [blank.status_code, duplicate.status_code, full.status_code] == [400, 409, 409]
+    with other_client.session_transaction() as saved:
+        assert "joined_ids" not in saved
+
+
+def test_session_is_permanent_and_holds_only_ids(client):
+    client.post("/host", data=VALID_FORM)
+    client.post("/hangouts/1/join", data=JOIN_FORM)
+
+    with client.session_transaction() as saved:
+        # Comparing everything proves that no name or cohort is in the cookie.
+        assert dict(saved) == {"_permanent": True, "joined_ids": [1]}
+    # An expiry date means the cookie survives closing the browser.
+    assert client.get_cookie("session").expires is not None
+
+
+def test_joined_address_does_nothing_without_joining(client):
+    client.post("/host", data=VALID_FORM)
+
+    page = client.get("/?joined=1").text
+
+    assert "You're in!" not in page
+    assert "data-open-now" not in page
+
+
+def test_joining_again_in_the_same_browser_takes_no_extra_spot(client, database):
+    client.post("/host", data=VALID_FORM)
+    client.post("/hangouts/1/join", data=JOIN_FORM)
+
+    response = client.post("/hangouts/1/join", data=JOIN_FORM, follow_redirects=True)
+
+    assert response.status_code == 200
+    assert spots_left(database) == 6
