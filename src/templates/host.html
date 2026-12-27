@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}Host a hangout | Open Seat{% endblock %}
+
+{# Links an error message to its field, so screen readers read them together. #}
+{% macro error_attributes(name) %}
+{% if errors[name] %}aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}
+{% endmacro %}
+
+{% macro error_message(name) %}
+{% if errors[name] %}<p class="error" id="{{ name }}-error">{{ errors[name] }}</p>{% endif %}
+{% endmacro %}
+
+{% block content %}
+<h1>Host a hangout</h1>
+<p>Every field is required.</p>
+
+{% if errors %}
+<p class="error" role="alert">Your hangout isn't posted yet. Please fix the problems below.</p>
+{% endif %}
+
+<form class="form" method="post" action="{{ url_for('pages.host_hangout') }}">
+  <div>
+    <label for="title">Title</label>
+    <input id="title" name="title" value="{{ values.title }}" required {{ error_attributes("title") }}>
+    {{ error_message("title") }}
+  </div>
+  <div>
+    <label for="starts_at">Date and time</label>
+    <input id="starts_at" name="starts_at" type="datetime-local" value="{{ values.starts_at }}" required {{ error_attributes("starts_at") }}>
+    {{ error_message("starts_at") }}
+  </div>
+  <div>
+    <label for="place">Place</label>
+    <input id="place" name="place" value="{{ values.place }}" required {{ error_attributes("place") }}>
+    {{ error_message("place") }}
+  </div>
+  <div>
+    <label for="max_spots">Spots for guests (don't count yourself)</label>
+    <input id="max_spots" name="max_spots" type="number" min="1" max="{{ max_spots_limit }}" step="1" value="{{ values.max_spots }}" required {{ error_attributes("max_spots") }}>
+    {{ error_message("max_spots") }}
+  </div>
+  <div>
+    <label for="host">Your first name</label>
+    <input id="host" name="host" autocomplete="given-name" value="{{ values.host }}" required {{ error_attributes("host") }}>
+    {{ error_message("host") }}
+  </div>
+  <div>
+    <label for="what_to_expect">What to expect</label>
+    <textarea id="what_to_expect" name="what_to_expect" rows="4" required {{ error_attributes("what_to_expect") }}>{{ values.what_to_expect }}</textarea>
+    {{ error_message("what_to_expect") }}
+  </div>
+  <button class="button-primary" type="submit">Post hangout</button>
+</form>
+<p><a href="{{ url_for('pages.home') }}">Back to hangouts</a></p>
+{% endblock %}
