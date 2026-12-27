@@ -10,6 +10,7 @@ from flask import (
     redirect,
     render_template,
     request,
+    session,
     url_for,
 )
 
@@ -59,6 +60,8 @@ def home():
     """Show the homepage with upcoming hangouts."""
     # After someone joins, the address is /?joined=3, which reopens hangout 3.
     joined_id = request.args.get("joined", type=int)
+    if joined_id not in get_joined_ids():
+        joined_id = None  # This browser didn't join it, so ignore the address.
     return render_home(open_id=joined_id, just_joined=True)
 
 
@@ -67,6 +70,9 @@ def join(hangout_id):
     """Join a hangout, or reopen its details with an error message."""
     if find_upcoming(hangout_id) is None:
         return render_home(notice="Sorry, that hangout isn't open to join."), 404
+    if hangout_id in get_joined_ids():
+        # Already joined here, for example by double-clicking the Join button.
+        return redirect(url_for("pages.home", joined=hangout_id))
 
     # split and join turn "  Mary   Ann " into "Mary Ann".
     values = {
@@ -80,6 +86,7 @@ def join(hangout_id):
 
     result = join_hangout(current_app.config["DATABASE"], hangout_id, **values)
     if result == "joined":
+        remember_join(hangout_id)
         return redirect(url_for("pages.home", joined=hangout_id))
     if result == "duplicate":
         errors["form"] = "Someone with this first name and cohort already joined."
@@ -104,6 +111,19 @@ def reminder(hangout_id):
     )
 
 
+def get_joined_ids():
+    """Return the ids of the hangouts this browser has joined."""
+    return session.get("joined_ids", [])
+
+
+def remember_join(hangout_id):
+    """Save a hangout id in this browser's session cookie. Never save names."""
+    session.permanent = True  # Lasts 31 days after the last visit.
+    # Forget hangouts that are over, so the cookie stays small.
+    still_upcoming = [id for id in get_joined_ids() if find_upcoming(id)]
+    session["joined_ids"] = [*still_upcoming, hangout_id]
+
+
 def find_upcoming(hangout_id):
     """Return the upcoming hangout with this id, or None."""
     for hangout in get_upcoming_hangouts(current_app.config["DATABASE"]):
@@ -114,9 +134,14 @@ def find_upcoming(hangout_id):
 
 def render_home(open_id=None, just_joined=False, values=None, errors=None, notice=None):
     """Build the homepage. open_id is the hangout whose details start open."""
+    hangouts = get_upcoming_hangouts(current_app.config["DATABASE"])
+    joined_ids = get_joined_ids()
     return render_template(
         "index.html",
-        hangouts=get_upcoming_hangouts(current_app.config["DATABASE"]),
+        hangouts=hangouts,
+        my_hangouts=[h for h in hangouts if h["id"] in joined_ids],
+        other_hangouts=[h for h in hangouts if h["id"] not in joined_ids],
+        joined_ids=joined_ids,
         open_id=open_id,
         just_joined=just_joined,
         values=values or {},

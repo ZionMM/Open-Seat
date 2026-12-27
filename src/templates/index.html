@@ -10,17 +10,13 @@
 </div>
 {% endmacro %}
 
-{% block content %}
-<h1>Open Seat</h1>
-<p><a class="button button-primary" href="{{ url_for('pages.show_host_form') }}">Host a hangout</a></p>
-{% if notice %}<p class="notice" role="alert">{{ notice }}</p>{% endif %}
-<h2>Upcoming hangouts</h2>
-
-{% if hangouts %}
+{# A list of cards. Clicking a card opens that hangout's pop-up. #}
+{% macro hangout_list(hangouts, joined) %}
 <ul class="hangout-list">
   {% for hangout in hangouts %}
   <li class="card">
     <h3><button class="card-button" type="button" aria-haspopup="dialog" data-opens="hangout-{{ hangout.id }}">{{ hangout.title }}</button></h3>
+    {% if joined %}<p class="tag">Joined</p>{% endif %}
     <dl class="details">
       <div><dt>When</dt><dd>{{ hangout.starts_at | friendly_time }}</dd></div>
       <div><dt>Where</dt><dd>{{ hangout.place }}</dd></div>
@@ -29,6 +25,28 @@
   </li>
   {% endfor %}
 </ul>
+{% endmacro %}
+
+{% block content %}
+<h1>Open Seat</h1>
+<p><a class="button button-primary" href="{{ url_for('pages.show_host_form') }}">Host a hangout</a></p>
+{% if notice %}<p class="notice" role="alert">{{ notice }}</p>{% endif %}
+
+<h2>My hangouts</h2>
+{% if my_hangouts %}
+{{ hangout_list(my_hangouts, joined=true) }}
+{% else %}
+<p>You haven't joined any hangouts yet.</p>
+{% endif %}
+
+<h2>Upcoming hangouts</h2>
+{% if other_hangouts %}
+{{ hangout_list(other_hangouts, joined=false) }}
+{% elif my_hangouts %}
+<p>No other hangouts right now.</p>
+{% else %}
+<p>No hangouts yet. Check back soon!</p>
+{% endif %}
 
 {# One hidden pop-up per hangout. modal.js opens and closes them. #}
 {% for hangout in hangouts %}
@@ -66,7 +84,9 @@
       <p>Adds this to your calendar, with an alert 1 hour before.</p>
     </div>
 
-    {% if hangout.spots_left > 0 %}
+    {% if hangout.id in joined_ids %}
+    <h3>You've joined this hangout.</h3>
+    {% elif hangout.spots_left > 0 %}
     <h3>Join this hangout</h3>
     <form class="form" method="post" action="{{ url_for('pages.join', hangout_id=hangout.id) }}">
       {{ join_field(hangout.id, "first_name", "Your first name", form_values.first_name, form_errors.first_name, "given-name") }}
@@ -80,7 +100,4 @@
 </dialog>
 {% endfor %}
 <script src="{{ url_for('static', filename='modal.js') }}"></script>
-{% else %}
-<p>No hangouts yet. Check back soon!</p>
-{% endif %}
 {% endblock %}
