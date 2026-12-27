@@ -17,7 +17,7 @@ def connect(database):
 
 
 def create_tables(database):
-    """Create the hangouts table if it doesn't exist yet."""
+    """Create the tables if they don't exist yet."""
     with closing(connect(database)) as connection, connection:
         connection.execute(
             """
@@ -29,6 +29,19 @@ def create_tables(database):
                 max_spots INTEGER NOT NULL,
                 host TEXT NOT NULL,
                 what_to_expect TEXT NOT NULL
+            )
+            """
+        )
+        # NOCASE ignores capital letters, so "sam" and "Sam" count as the same.
+        # UNIQUE stops the same first name and cohort joining a hangout twice.
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS joins (
+                id INTEGER PRIMARY KEY,
+                hangout_id INTEGER NOT NULL REFERENCES hangouts (id),
+                first_name TEXT NOT NULL COLLATE NOCASE,
+                cohort TEXT NOT NULL COLLATE NOCASE,
+                UNIQUE (hangout_id, first_name, cohort)
             )
             """
         )
@@ -58,7 +71,14 @@ def get_upcoming_hangouts(database):
     """Return hangouts that haven't started yet, soonest first."""
     with closing(connect(database)) as connection:
         rows = connection.execute(
-            "SELECT * FROM hangouts WHERE starts_at > ? ORDER BY starts_at",
+            """
+            SELECT *, max_spots - (
+                SELECT COUNT(*) FROM joins WHERE joins.hangout_id = hangouts.id
+            ) AS spots_left
+            FROM hangouts
+            WHERE starts_at > ?
+            ORDER BY starts_at
+            """,
             (to_text(datetime.now()),),
         ).fetchall()
 
@@ -66,10 +86,45 @@ def get_upcoming_hangouts(database):
     for row in rows:
         hangout = dict(row)
         hangout["starts_at"] = datetime.fromisoformat(row["starts_at"])
-        # Nobody can join yet, so every spot is open. Joining will change this.
-        hangout["spots_left"] = row["max_spots"]
         hangouts.append(hangout)
     return hangouts
+
+
+def join_hangout(database, hangout_id, first_name, cohort):
+    """Try to join a hangout. Return "joined", "duplicate", "full" or "closed".
+
+    "closed" means the hangout has started or doesn't exist.
+    """
+    with closing(connect(database)) as connection, connection:
+        # Only one person can join at a time, so two people clicking at the
+        # same moment can't both take the last spot.
+        connection.execute("BEGIN IMMEDIATE")
+
+        hangout = connection.execute(
+            "SELECT max_spots FROM hangouts WHERE id = ? AND starts_at > ?",
+            (hangout_id, to_text(datetime.now())),
+        ).fetchone()
+        if hangout is None:
+            return "closed"
+
+        already_joined = connection.execute(
+            "SELECT 1 FROM joins WHERE hangout_id = ? AND first_name = ? AND cohort = ?",
+            (hangout_id, first_name, cohort),
+        ).fetchone()
+        if already_joined:
+            return "duplicate"
+
+        taken = connection.execute(
+            "SELECT COUNT(*) FROM joins WHERE hangout_id = ?", (hangout_id,)
+        ).fetchone()[0]
+        if taken >= hangout["max_spots"]:
+            return "full"
+
+        connection.execute(
+            "INSERT INTO joins (hangout_id, first_name, cohort) VALUES (?, ?, ?)",
+            (hangout_id, first_name, cohort),
+        )
+        return "joined"
 
 
 def to_text(moment):

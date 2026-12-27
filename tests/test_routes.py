@@ -4,7 +4,7 @@ from datetime import datetime
 
 import pytest
 
-from src.data_layer import add_hangout, count_hangouts
+from src.data_layer import add_hangout, count_hangouts, get_upcoming_hangouts
 from src.main import create_app
 
 
@@ -131,3 +131,113 @@ def test_form_keeps_what_was_typed_after_an_error(client):
             assert f">{value}</textarea>" in page
         elif name != "title":
             assert f'value="{value}"' in page
+
+
+# --- Hangout details, joining and reminders ---
+
+JOIN_FORM = {"first_name": "Ana", "cohort": "Fall 2026"}
+
+
+def spots_left(database):
+    return get_upcoming_hangouts(database)[0]["spots_left"]
+
+
+def test_each_card_opens_its_own_details(client):
+    client.post("/host", data=VALID_FORM)
+    client.post("/host", data={**VALID_FORM, "title": "Trivia"})
+
+    page = client.get("/").text
+
+    for hangout_id in (1, 2):
+        assert page.count(f'data-opens="hangout-{hangout_id}"') == 1
+        assert page.count(f'<dialog id="hangout-{hangout_id}"') == 1
+    assert "Saturday, January 5 at 6:30 PM" in page
+    assert "data-open-now" not in page  # Every modal starts closed.
+
+
+def test_user_text_is_shown_as_text_not_html(client):
+    # Without this, someone could post a hangout that runs code on the page.
+    client.post("/host", data={**VALID_FORM, "title": "<script>bad()</script>"})
+
+    page = client.get("/").text
+
+    assert "<script>bad()" not in page
+    assert "&lt;script&gt;bad()" in page
+
+
+def test_joining_shows_confirmation_and_new_count(client, database):
+    client.post("/host", data=VALID_FORM)
+
+    response = client.post("/hangouts/1/join", data=JOIN_FORM, follow_redirects=True)
+
+    assert response.status_code == 200
+    assert "data-open-now" in response.text
+    assert "You're in! See you there." in response.text
+    assert spots_left(database) == 6
+
+
+@pytest.mark.parametrize("name", JOIN_FORM)
+def test_join_rejects_blank_field_and_keeps_the_other(client, database, name):
+    client.post("/host", data=VALID_FORM)
+    other = "cohort" if name == "first_name" else "first_name"
+
+    response = client.post("/hangouts/1/join", data={**JOIN_FORM, name: "  "})
+
+    assert response.status_code == 400
+    assert f'id="{name}-1-error"' in response.text
+    assert f'value="{JOIN_FORM[other]}"' in response.text
+    assert spots_left(database) == 7
+
+
+def test_join_rejects_duplicate_even_with_extra_spaces(client, database):
+    client.post("/host", data=VALID_FORM)
+    client.post("/hangouts/1/join", data=JOIN_FORM)
+
+    response = client.post(
+        "/hangouts/1/join", data={"first_name": " ana ", "cohort": "Fall   2026"}
+    )
+
+    assert response.status_code == 409
+    assert "already joined" in response.text
+    assert spots_left(database) == 6
+
+
+def test_full_hangout_has_no_join_form(client, database):
+    client.post("/host", data={**VALID_FORM, "max_spots": "1"})
+    client.post("/hangouts/1/join", data=JOIN_FORM)
+
+    page = client.get("/").text
+    response = client.post("/hangouts/1/join", data={**JOIN_FORM, "first_name": "Bo"})
+
+    assert "This hangout is full." in page
+    assert 'action="/hangouts/1/join"' not in page
+    assert response.status_code == 409
+    assert "just filled up" in response.text
+    assert spots_left(database) == 0
+
+
+# The second id is too big for the database to store.
+@pytest.mark.parametrize("hangout_id", [999, 10**30])
+def test_missing_hangout_gives_404(client, hangout_id):
+    joined = client.post(f"/hangouts/{hangout_id}/join", data=JOIN_FORM)
+    reminder = client.get(f"/hangouts/{hangout_id}/reminder.ics")
+
+    assert joined.status_code == 404
+    assert "open to join" in joined.text
+    assert reminder.status_code == 404
+
+
+def test_reminder_is_a_calendar_file_with_an_alert(client):
+    client.post(
+        "/host",
+        data={**VALID_FORM, "title": "Chess, tea; fun", "what_to_expect": "One\r\nTwo"},
+    )
+
+    response = client.get("/hangouts/1/reminder.ics")
+
+    assert response.mimetype == "text/calendar"
+    assert "DTSTART:29990105T183000\r\n" in response.text
+    assert "TRIGGER:-PT1H\r\n" in response.text
+    # Commas, semicolons and line breaks must be marked with a backslash.
+    assert "SUMMARY:Chess\\, tea\\; fun\r\n" in response.text
+    assert "DESCRIPTION:Host: Sam\\nOne\\nTwo\r\n" in response.text
