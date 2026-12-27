@@ -190,3 +190,132 @@ h2 {
 .error[role="alert"] {
   margin-bottom: 1rem;
 }
+
+.notice {
+  font-weight: 600;
+}
+
+/* The title is a real button, so keyboards and screen readers can use it. */
+.card {
+  position: relative;
+}
+
+.card .details {
+  margin-bottom: 0;
+}
+
+.card-button {
+  min-height: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+
+/* Stretches the title button over the whole card, so any part is clickable. */
+.card-button::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 0.75rem;
+  content: "";
+}
+
+.card-button:focus-visible {
+  outline: none;
+}
+
+.card-button:focus-visible::after {
+  outline: 3px solid var(--text);
+  outline-offset: 3px;
+}
+
+.card:hover {
+  box-shadow: 0 0 0 2px var(--text);
+}
+
+.modal {
+  width: calc(100% - 2rem);
+  max-width: 32rem;
+  max-height: calc(100% - 2rem);
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--text);
+  border-radius: 0.75rem;
+  background: var(--background);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.modal::backdrop {
+  background: rgb(0 0 0 / 60%);
+}
+
+/* Stops the page behind from scrolling while a modal is open. */
+:root:has(dialog[open]) {
+  overflow: hidden;
+}
+
+.modal-content {
+  padding: 1rem 1.25rem 1.25rem;
+}
+
+.modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.modal h2 {
+  margin: 0.375rem 0 0;
+}
+
+.modal h3 {
+  margin: 1.25rem 0 0.25rem;
+  font-size: 1.125rem;
+}
+
+.modal p {
+  margin: 0;
+}
+
+.modal .form {
+  margin-top: 0.5rem;
+}
+
+.modal .notice,
+.modal .error[role="alert"] {
+  margin: 0.75rem 0;
+}
+
+/* The x looks small, but the button around it is big enough to tap. */
+.close-button {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-right: -0.75rem;
+  padding: 0.875rem;
+  background: none;
+  color: inherit;
+}
+
+.close-button svg {
+  display: block;
+  width: 1rem;
+  height: 1rem;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.what-to-expect {
+  white-space: pre-line; /* Keeps the host's line breaks. */
+}
+
+.reminder {
+  margin-top: 1.25rem;
+}
+
+.reminder .button {
+  margin-bottom: 0.25rem;
+}

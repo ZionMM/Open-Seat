@@ -9,6 +9,7 @@ from src.data_layer import (
     count_hangouts,
     create_tables,
     get_upcoming_hangouts,
+    join_hangout,
 )
 from src.sample_data import SAMPLE_HANGOUTS, load_samples
 
@@ -21,13 +22,13 @@ def database(tmp_path):
     return path
 
 
-def add_test_hangout(database, title, days_from_now):
+def add_test_hangout(database, title, days_from_now, max_spots=5):
     add_hangout(
         database,
         title=title,
         starts_at=datetime.now() + timedelta(days=days_from_now),
         place="Lounge",
-        max_spots=5,
+        max_spots=max_spots,
         host="Sam",
         what_to_expect="Snacks",
     )
@@ -57,3 +58,38 @@ def test_loading_samples_twice_adds_no_duplicates(database):
     assert load_samples(database) == len(SAMPLE_HANGOUTS)
     assert load_samples(database) == 0
     assert count_hangouts(database) == len(SAMPLE_HANGOUTS)
+
+
+def test_joining_takes_one_spot(database):
+    add_test_hangout(database, "Chess", days_from_now=1, max_spots=5)
+    hangout_id = get_upcoming_hangouts(database)[0]["id"]
+
+    assert join_hangout(database, hangout_id, "Sam", "Fall 2026") == "joined"
+    assert get_upcoming_hangouts(database)[0]["spots_left"] == 4
+
+
+def test_full_hangout_cannot_be_joined(database):
+    add_test_hangout(database, "Chess", days_from_now=1, max_spots=1)
+    hangout_id = get_upcoming_hangouts(database)[0]["id"]
+
+    assert join_hangout(database, hangout_id, "Sam", "Fall 2026") == "joined"
+    assert join_hangout(database, hangout_id, "Ana", "Fall 2026") == "full"
+    assert get_upcoming_hangouts(database)[0]["spots_left"] == 0
+
+
+def test_same_name_and_cohort_cannot_join_twice(database):
+    add_test_hangout(database, "Chess", days_from_now=1)
+    hangout_id = get_upcoming_hangouts(database)[0]["id"]
+
+    assert join_hangout(database, hangout_id, "Sam", "Fall 2026") == "joined"
+    # Different capital letters still count as the same person.
+    assert join_hangout(database, hangout_id, "sam", "FALL 2026") == "duplicate"
+    # The same first name in another cohort is a different person.
+    assert join_hangout(database, hangout_id, "Sam", "Spring 2026") == "joined"
+
+
+def test_past_or_missing_hangout_cannot_be_joined(database):
+    add_test_hangout(database, "Yesterday", days_from_now=-1)
+
+    assert join_hangout(database, 1, "Sam", "Fall 2026") == "closed"
+    assert join_hangout(database, 999, "Sam", "Fall 2026") == "closed"

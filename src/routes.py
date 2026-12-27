@@ -1,10 +1,19 @@
 """Routes: the Flask endpoints."""
 
-from datetime import datetime
+from datetime import datetime, timezone
 
-from flask import Blueprint, current_app, redirect, render_template, request, url_for
+from flask import (
+    Blueprint,
+    Response,
+    abort,
+    current_app,
+    redirect,
+    render_template,
+    request,
+    url_for,
+)
 
-from src.data_layer import add_hangout, get_upcoming_hangouts
+from src.data_layer import add_hangout, get_upcoming_hangouts, join_hangout
 
 # A blueprint is a group of routes that main.py connects to the app.
 pages = Blueprint("pages", __name__)
@@ -21,19 +30,132 @@ HOST_FORM_ERRORS = {
     "what_to_expect": "Please say what to expect.",
 }
 
+JOIN_FORM_ERRORS = {
+    "first_name": "Please add your first name.",
+    "cohort": "Please add your cohort.",
+}
+
 
 @pages.app_template_filter("friendly_time")
 def friendly_time(moment):
     """Turn a datetime into text like "Tue, Jan 5 at 6:00 PM" for templates."""
+    return f"{moment:%a, %b} {moment.day} at {clock_time(moment)}"
+
+
+@pages.app_template_filter("full_time")
+def full_time(moment):
+    """Turn a datetime into text like "Tuesday, January 5 at 6:00 PM"."""
+    return f"{moment:%A, %B} {moment.day} at {clock_time(moment)}"
+
+
+def clock_time(moment):
+    """Turn a datetime into text like "6:00 PM"."""
     hour = moment.hour % 12 or 12  # 0 and 12 both show as 12.
-    return f"{moment:%a, %b} {moment.day} at {hour}:{moment:%M %p}"
+    return f"{hour}:{moment:%M %p}"
 
 
 @pages.get("/")
 def home():
     """Show the homepage with upcoming hangouts."""
-    hangouts = get_upcoming_hangouts(current_app.config["DATABASE"])
-    return render_template("index.html", hangouts=hangouts)
+    # After someone joins, the address is /?joined=3, which reopens hangout 3.
+    joined_id = request.args.get("joined", type=int)
+    return render_home(open_id=joined_id, just_joined=True)
+
+
+@pages.post("/hangouts/<int:hangout_id>/join")
+def join(hangout_id):
+    """Join a hangout, or reopen its details with an error message."""
+    if find_upcoming(hangout_id) is None:
+        return render_home(notice="Sorry, that hangout isn't open to join."), 404
+
+    # split and join turn "  Mary   Ann " into "Mary Ann".
+    values = {
+        name: " ".join(request.form.get(name, "").split()) for name in JOIN_FORM_ERRORS
+    }
+    errors = {
+        name: message for name, message in JOIN_FORM_ERRORS.items() if not values[name]
+    }
+    if errors:
+        return render_home(open_id=hangout_id, values=values, errors=errors), 400
+
+    result = join_hangout(current_app.config["DATABASE"], hangout_id, **values)
+    if result == "joined":
+        return redirect(url_for("pages.home", joined=hangout_id))
+    if result == "duplicate":
+        errors["form"] = "Someone with this first name and cohort already joined."
+    elif result == "full":
+        errors["form"] = "Sorry, this hangout just filled up."
+    else:
+        return render_home(notice="Sorry, that hangout isn't open to join."), 404
+    # 409 means the request was fine but clashes with what's already saved.
+    return render_home(open_id=hangout_id, values=values, errors=errors), 409
+
+
+@pages.get("/hangouts/<int:hangout_id>/reminder.ics")
+def reminder(hangout_id):
+    """Download a calendar file with an alert one hour before the hangout."""
+    hangout = find_upcoming(hangout_id)
+    if hangout is None:
+        abort(404)
+    return Response(
+        build_calendar_file(hangout),
+        mimetype="text/calendar",
+        headers={"Content-Disposition": 'attachment; filename="open-seat-reminder.ics"'},
+    )
+
+
+def find_upcoming(hangout_id):
+    """Return the upcoming hangout with this id, or None."""
+    for hangout in get_upcoming_hangouts(current_app.config["DATABASE"]):
+        if hangout["id"] == hangout_id:
+            return hangout
+    return None
+
+
+def render_home(open_id=None, just_joined=False, values=None, errors=None, notice=None):
+    """Build the homepage. open_id is the hangout whose details start open."""
+    return render_template(
+        "index.html",
+        hangouts=get_upcoming_hangouts(current_app.config["DATABASE"]),
+        open_id=open_id,
+        just_joined=just_joined,
+        values=values or {},
+        errors=errors or {},
+        notice=notice,
+    )
+
+
+def build_calendar_file(hangout):
+    """Return the hangout as iCalendar text, which calendar apps can open."""
+    details = f"Host: {hangout['host']}\n{hangout['what_to_expect']}"
+    lines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//Open Seat//EN",
+        "BEGIN:VEVENT",
+        f"UID:hangout-{hangout['id']}@open-seat",
+        f"DTSTAMP:{datetime.now(timezone.utc):%Y%m%dT%H%M%SZ}",
+        f"DTSTART:{hangout['starts_at']:%Y%m%dT%H%M%S}",
+        f"SUMMARY:{escape_calendar_text(hangout['title'])}",
+        f"LOCATION:{escape_calendar_text(hangout['place'])}",
+        f"DESCRIPTION:{escape_calendar_text(details)}",
+        "BEGIN:VALARM",
+        "ACTION:DISPLAY",
+        f"DESCRIPTION:{escape_calendar_text(hangout['title'])}",
+        "TRIGGER:-PT1H",  # One hour before the start.
+        "END:VALARM",
+        "END:VEVENT",
+        "END:VCALENDAR",
+    ]
+    # The calendar format requires \r\n at the end of every line.
+    return "\r\n".join(lines) + "\r\n"
+
+
+def escape_calendar_text(text):
+    """Mark characters that have a special meaning in calendar files."""
+    text = text.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,")
+    # splitlines handles every kind of line break a browser might send.
+    return "\\n".join(text.splitlines())
 
 
 @pages.get("/host")
