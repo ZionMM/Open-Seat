@@ -64,6 +64,7 @@ button,
 a:focus-visible,
 button:focus-visible,
 input:focus-visible,
+select:focus-visible,
 textarea:focus-visible {
   outline: 3px solid var(--text);
   outline-offset: 3px;
@@ -166,6 +167,7 @@ h2 {
 }
 
 .form input,
+.form select,
 .form textarea {
   width: 100%;
   min-height: 2.75rem;

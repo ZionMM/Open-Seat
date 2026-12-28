@@ -48,7 +48,7 @@
   </div>
   <div>
     <label for="place">Place</label>
-    <input id="place" name="place" value="{{ values.place }}" required {{ error_attributes("place") }}>
+    <input id="place" name="place" maxlength="{{ place_limit }}" value="{{ values.place }}" required {{ error_attributes("place") }}>
     {{ error_message("place") }}
   </div>
   <div>
@@ -58,7 +58,7 @@
   </div>
   <div>
     <label for="host">Your first name</label>
-    <input id="host" name="host" autocomplete="given-name" value="{{ values.host }}" required {{ error_attributes("host") }}>
+    <input id="host" name="host" maxlength="{{ name_limit }}" autocomplete="given-name" value="{{ values.host }}" required {{ error_attributes("host") }}>
     {{ error_message("host") }}
   </div>
   <div>

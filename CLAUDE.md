@@ -56,8 +56,10 @@ Mobile-friendly, simple, easy to read. Font: Inter.
 - Remember joins in a permanent Flask session (a signed cookie). Save only
   hangout IDs in it, never names or cohorts.
 - Send only the "Your idea" text to the AI, nothing else from the form.
-- Limits: idea 200 characters, title 80, "What to expect" 500. Check them on the
-  server and in the HTML.
+- Limits: idea 200 characters, title 80, place 80, names 30, "What to expect"
+  500. Check them on the server and in the HTML.
+- Cohort is a dropdown. The choices are the COHORTS list in src/routes.py, and
+  the server rejects anything else.
 - If the AI call fails, the host form must still work.
 
 ## How to work with me
