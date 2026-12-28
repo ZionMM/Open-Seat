@@ -26,6 +26,14 @@ MAX_SPOTS_LIMIT = 100
 IDEA_LIMIT = 200
 TITLE_LIMIT = 80
 WHAT_TO_EXPECT_LIMIT = 500
+PLACE_LIMIT = 80
+NAME_LIMIT = 30
+
+# The choices in the cohort dropdown. To add a cohort, add a line here.
+COHORTS = [
+    "Cohort A - Allagi",
+    "Cohort B - Tellos",
+]
 
 # Each field on the host form, and the message shown when it has a problem.
 HOST_FORM_ERRORS = {
@@ -39,7 +47,7 @@ HOST_FORM_ERRORS = {
 
 JOIN_FORM_ERRORS = {
     "first_name": "Please add your first name.",
-    "cohort": "Please add your cohort.",
+    "cohort": "Please choose your cohort from the list.",
 }
 
 
@@ -87,6 +95,11 @@ def join(hangout_id):
     errors = {
         name: message for name, message in JOIN_FORM_ERRORS.items() if not values[name]
     }
+    if len(values["first_name"]) > NAME_LIMIT:
+        errors["first_name"] = too_long_message(NAME_LIMIT)
+    # The dropdown only offers these, but a form can be sent without the page.
+    if values["cohort"] not in COHORTS:
+        errors["cohort"] = JOIN_FORM_ERRORS["cohort"]
     if errors:
         return render_home(open_id=hangout_id, values=values, errors=errors), 400
 
@@ -148,6 +161,8 @@ def render_home(open_id=None, just_joined=False, values=None, errors=None, notic
         my_hangouts=[h for h in hangouts if h["id"] in joined_ids],
         other_hangouts=[h for h in hangouts if h["id"] not in joined_ids],
         joined_ids=joined_ids,
+        cohorts=COHORTS,
+        name_limit=NAME_LIMIT,
         open_id=open_id,
         just_joined=just_joined,
         values=values or {},
@@ -210,12 +225,15 @@ def host_hangout():
         for name, message in HOST_FORM_ERRORS.items()
         if not checked[name]
     }
-    if len(values["title"]) > TITLE_LIMIT:
-        errors["title"] = f"Keep the title to {TITLE_LIMIT} characters or fewer."
-    if len(values["what_to_expect"]) > WHAT_TO_EXPECT_LIMIT:
-        errors["what_to_expect"] = (
-            f"Keep this to {WHAT_TO_EXPECT_LIMIT} characters or fewer."
-        )
+    limits = {
+        "title": TITLE_LIMIT,
+        "place": PLACE_LIMIT,
+        "host": NAME_LIMIT,
+        "what_to_expect": WHAT_TO_EXPECT_LIMIT,
+    }
+    for name, limit in limits.items():
+        if len(values[name]) > limit:
+            errors[name] = too_long_message(limit)
     if errors:
         # 400 tells the browser that the submitted form had a problem.
         return render_host_form(values, errors), 400
@@ -255,6 +273,11 @@ def suggest():
     return render_host_form({**values, **suggestion}, suggested=True)
 
 
+def too_long_message(limit):
+    """Return the message shown when text is over its limit."""
+    return f"Keep this to {limit} characters or fewer."
+
+
 def read_host_form():
     """Return what the person typed in each box, tidied up."""
     values = {}
@@ -276,6 +299,8 @@ def render_host_form(values, errors=None, idea_error=None, suggested=False):
         max_spots_limit=MAX_SPOTS_LIMIT,
         idea_limit=IDEA_LIMIT,
         title_limit=TITLE_LIMIT,
+        place_limit=PLACE_LIMIT,
+        name_limit=NAME_LIMIT,
         what_to_expect_limit=WHAT_TO_EXPECT_LIMIT,
     )
 

@@ -6,7 +6,6 @@
 > - Put cleaned or transformed files in `processed/`, created by your code so anyone can recreate them.
 > - Don't commit private or personal data. If the real data is private, commit a small fake sample and say so below.
 > - Large files (over ~50 MB) don't belong in Git. Link to where to download them instead.
-> - Delete `raw/sample_data.csv` (the example) once you add your own data.
 
 ## Source
 

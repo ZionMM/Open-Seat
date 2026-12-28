@@ -150,7 +150,7 @@ def test_form_keeps_what_was_typed_after_an_error(client):
 
 # --- Hangout details, joining and reminders ---
 
-JOIN_FORM = {"first_name": "Ana", "cohort": "Fall 2026"}
+JOIN_FORM = {"first_name": "Ana", "cohort": routes.COHORTS[0]}
 
 
 def spots_left(database):
@@ -200,7 +200,9 @@ def test_join_rejects_blank_field_and_keeps_the_other(client, database, name):
 
     assert response.status_code == 400
     assert f'id="{name}-1-error"' in response.text
-    assert f'value="{JOIN_FORM[other]}"' in response.text
+    # The dropdown marks the kept choice as "selected".
+    kept = f'value="{JOIN_FORM[other]}"' + (" selected" if other == "cohort" else "")
+    assert kept in response.text
     assert spots_left(database) == 7
 
 
@@ -209,7 +211,7 @@ def test_join_rejects_duplicate_even_with_extra_spaces(client, other_client, dat
     client.post("/hangouts/1/join", data=JOIN_FORM)
 
     response = other_client.post(
-        "/hangouts/1/join", data={"first_name": " ana ", "cohort": "Fall   2026"}
+        "/hangouts/1/join", data={**JOIN_FORM, "first_name": "  ana "}
     )
 
     assert response.status_code == 409
@@ -448,7 +450,10 @@ def test_idea_at_the_limit_is_accepted(client, ai_calls):
     assert response.status_code == 200
 
 
-@pytest.mark.parametrize("name, limit", [("title", 80), ("what_to_expect", 500)])
+@pytest.mark.parametrize(
+    "name, limit",
+    [("title", 80), ("place", 80), ("host", 30), ("what_to_expect", 500)],
+)
 def test_length_limits_when_posting(client, database, name, limit):
     too_long = client.post("/host", data={**VALID_FORM, name: "x" * (limit + 1)})
 
@@ -474,6 +479,60 @@ def test_line_breaks_count_as_one_character(client):
 def test_form_has_the_same_limits_in_html(client):
     page = client.get("/host").text
 
-    for name, limit in [("idea", 200), ("title", 80), ("what_to_expect", 500)]:
+    limits = {"idea": 200, "title": 80, "place": 80, "host": 30, "what_to_expect": 500}
+    for name, limit in limits.items():
         tag = page.split(f'id="{name}"')[1].split(">")[0]
         assert f'maxlength="{limit}"' in tag
+
+
+# --- Join form: name limit and cohort dropdown ---
+
+def test_join_name_limit(client, database):
+    client.post("/host", data=VALID_FORM)
+    assert 'name="first_name" value="" maxlength="30"' in client.get("/").text
+
+    too_long = client.post("/hangouts/1/join", data={**JOIN_FORM, "first_name": "x" * 31})
+
+    assert too_long.status_code == 400
+    assert "Keep this to 30 characters or fewer." in too_long.text
+    assert spots_left(database) == 7
+
+    at_limit = client.post("/hangouts/1/join", data={**JOIN_FORM, "first_name": "x" * 30})
+
+    assert at_limit.status_code == 302
+    assert spots_left(database) == 6
+
+
+def test_dropdown_lists_every_cohort(client):
+    client.post("/host", data=VALID_FORM)
+
+    page = client.get("/").text
+
+    assert '<option value="">Choose your cohort</option>' in page
+    for cohort in routes.COHORTS:
+        assert f">{cohort}</option>" in page
+
+
+@pytest.mark.parametrize("cohort", routes.COHORTS)
+def test_every_listed_cohort_can_join(client, cohort):
+    client.post("/host", data=VALID_FORM)
+
+    response = client.post("/hangouts/1/join", data={**JOIN_FORM, "cohort": cohort})
+
+    assert response.status_code == 302
+
+
+@pytest.mark.parametrize("cohort", ["", "Cohort Z", "allagi"])
+def test_unlisted_cohort_is_rejected(client, database, cohort):
+    # The dropdown can't send these, but someone could skip the page.
+    client.post("/host", data=VALID_FORM)
+
+    response = client.post("/hangouts/1/join", data={**JOIN_FORM, "cohort": cohort})
+
+    assert response.status_code == 400
+    assert "Please choose your cohort from the list." in response.text
+    assert spots_left(database) == 7
+
+
+def test_cohort_names_are_30_characters_or_fewer():
+    assert all(1 <= len(cohort) <= 30 for cohort in routes.COHORTS)

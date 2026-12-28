@@ -1,13 +1,33 @@
 {% extends "base.html" %}
 
-{# One text box on the join form, with its label and error message. #}
-{% macro join_field(hangout_id, name, label, value, error, autocomplete) %}
+{# The two join form fields, each with a label and an error message. #}
+{% macro name_field(hangout_id, value, error) %}
 <div>
-  <label for="{{ name }}-{{ hangout_id }}">{{ label }}</label>
-  <input id="{{ name }}-{{ hangout_id }}" name="{{ name }}" value="{{ value }}" autocomplete="{{ autocomplete }}" required
-    {% if error %}aria-invalid="true" aria-describedby="{{ name }}-{{ hangout_id }}-error" autofocus{% endif %}>
-  {% if error %}<p class="error" id="{{ name }}-{{ hangout_id }}-error">{{ error }}</p>{% endif %}
+  <label for="first_name-{{ hangout_id }}">Your first name</label>
+  <input id="first_name-{{ hangout_id }}" name="first_name" value="{{ value }}" maxlength="{{ name_limit }}" autocomplete="given-name" required {{ error_attributes("first_name", hangout_id, error) }}>
+  {{ error_message("first_name", hangout_id, error) }}
 </div>
+{% endmacro %}
+
+{% macro cohort_field(hangout_id, value, error) %}
+<div>
+  <label for="cohort-{{ hangout_id }}">Your cohort</label>
+  <select id="cohort-{{ hangout_id }}" name="cohort" required {{ error_attributes("cohort", hangout_id, error) }}>
+    <option value="">Choose your cohort</option>
+    {% for cohort in cohorts %}
+    <option value="{{ cohort }}" {% if cohort == value %}selected{% endif %}>{{ cohort }}</option>
+    {% endfor %}
+  </select>
+  {{ error_message("cohort", hangout_id, error) }}
+</div>
+{% endmacro %}
+
+{% macro error_attributes(name, hangout_id, error) %}
+{% if error %}aria-invalid="true" aria-describedby="{{ name }}-{{ hangout_id }}-error" autofocus{% endif %}
+{% endmacro %}
+
+{% macro error_message(name, hangout_id, error) %}
+{% if error %}<p class="error" id="{{ name }}-{{ hangout_id }}-error">{{ error }}</p>{% endif %}
 {% endmacro %}
 
 {# A list of cards. Clicking a card opens that hangout's pop-up. #}
@@ -89,8 +109,8 @@
     {% elif hangout.spots_left > 0 %}
     <h3>Join this hangout</h3>
     <form class="form" method="post" action="{{ url_for('pages.join', hangout_id=hangout.id) }}">
-      {{ join_field(hangout.id, "first_name", "Your first name", form_values.first_name, form_errors.first_name, "given-name") }}
-      {{ join_field(hangout.id, "cohort", "Your cohort", form_values.cohort, form_errors.cohort, "off") }}
+      {{ name_field(hangout.id, form_values.first_name, form_errors.first_name) }}
+      {{ cohort_field(hangout.id, form_values.cohort, form_errors.cohort) }}
       <button class="button-primary" type="submit">Join</button>
     </form>
     {% else %}
