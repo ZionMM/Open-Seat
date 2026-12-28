@@ -16,6 +16,7 @@ from src.data_layer import (
 SAMPLE_HANGOUTS = [
     {
         "title": "Board Game Night",
+        "category": "games",
         "days_from_now": 3,
         "hour": 18,
         "place": "Student lounge",
@@ -25,6 +26,7 @@ SAMPLE_HANGOUTS = [
     },
     {
         "title": "Quiet Study Hour",
+        "category": "study",
         "days_from_now": 1,
         "hour": 16,
         "place": "Library, second floor",
@@ -34,6 +36,7 @@ SAMPLE_HANGOUTS = [
     },
     {
         "title": "Taco Lunch",
+        "category": "food",
         "days_from_now": 5,
         "hour": 12,
         "place": "Front entrance",
@@ -43,6 +46,7 @@ SAMPLE_HANGOUTS = [
     },
     {
         "title": "Sunset Walk",
+        "category": "other",
         "days_from_now": 8,
         "hour": 17,
         "place": "Park main gate",
@@ -69,6 +73,7 @@ def load_samples(database):
             max_spots=sample["max_spots"],
             host=sample["host"],
             what_to_expect=sample["what_to_expect"],
+            category=sample["category"],
         )
     return len(SAMPLE_HANGOUTS)
 

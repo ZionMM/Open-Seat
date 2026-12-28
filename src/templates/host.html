@@ -42,6 +42,16 @@
     {{ error_message("title") }}
   </div>
   <div>
+    <label for="category">Category</label>
+    <select id="category" name="category" required {{ error_attributes("category") }}>
+      <option value="">Choose a category</option>
+      {% for category in categories %}
+      <option value="{{ category }}" {% if category == values.category %}selected{% endif %}>{{ category | capitalize }}</option>
+      {% endfor %}
+    </select>
+    {{ error_message("category") }}
+  </div>
+  <div>
     <label for="starts_at">Date and time</label>
     <input id="starts_at" name="starts_at" type="datetime-local" value="{{ values.starts_at }}" required {{ error_attributes("starts_at") }}>
     {{ error_message("starts_at") }}

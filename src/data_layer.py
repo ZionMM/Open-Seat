@@ -28,10 +28,18 @@ def create_tables(database):
                 place TEXT NOT NULL,
                 max_spots INTEGER NOT NULL,
                 host TEXT NOT NULL,
-                what_to_expect TEXT NOT NULL
+                what_to_expect TEXT NOT NULL,
+                category TEXT NOT NULL DEFAULT 'other'
             )
             """
         )
+        # Databases made before categories existed don't have that column yet.
+        # Adding it keeps every saved hangout and labels it "other".
+        columns = connection.execute("PRAGMA table_info(hangouts)").fetchall()
+        if "category" not in [column["name"] for column in columns]:
+            connection.execute(
+                "ALTER TABLE hangouts ADD COLUMN category TEXT NOT NULL DEFAULT 'other'"
+            )
         # NOCASE ignores capital letters, so "sam" and "Sam" count as the same.
         # UNIQUE stops the same first name and cohort joining a hangout twice.
         connection.execute(
@@ -47,17 +55,27 @@ def create_tables(database):
         )
 
 
-def add_hangout(database, title, starts_at, place, max_spots, host, what_to_expect):
+def add_hangout(
+    database, title, starts_at, place, max_spots, host, what_to_expect, category
+):
     """Save one hangout. starts_at is a datetime."""
     with closing(connect(database)) as connection, connection:
         # The ? marks keep user text separate from the SQL, so it can't run as SQL.
         connection.execute(
             """
             INSERT INTO hangouts
-                (title, starts_at, place, max_spots, host, what_to_expect)
-            VALUES (?, ?, ?, ?, ?, ?)
+                (title, starts_at, place, max_spots, host, what_to_expect, category)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
-            (title, to_text(starts_at), place, max_spots, host, what_to_expect),
+            (
+                title,
+                to_text(starts_at),
+                place,
+                max_spots,
+                host,
+                what_to_expect,
+                category,
+            ),
         )
 
 
