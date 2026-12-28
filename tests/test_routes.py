@@ -1,9 +1,12 @@
 """Tests for src/routes.py."""
 
 from datetime import datetime
+from html import unescape
 
 import pytest
 
+from src import routes
+from src.ai_client import SuggestionError
 from src.data_layer import add_hangout, count_hangouts, get_upcoming_hangouts
 from src.main import create_app
 
@@ -348,3 +351,129 @@ def test_joining_again_in_the_same_browser_takes_no_extra_spot(client, database)
 
     assert response.status_code == 200
     assert spots_left(database) == 6
+
+
+# --- Help me host ---
+
+SUGGESTION = {"title": "Chill Games", "what_to_expect": "Welcome! We play and chat."}
+AI_FAILED = "Couldn't get ideas right now. You can still fill in the form yourself."
+
+
+@pytest.fixture
+def ai_calls(monkeypatch):
+    """Replace the AI with a fake, and return a list of what it was sent."""
+    calls = []
+
+    def fake_suggest(*args, **options):
+        calls.append((args, options))
+        return SUGGESTION
+
+    monkeypatch.setattr(routes, "suggest_hangout", fake_suggest)
+    return calls
+
+
+def test_suggestion_fills_two_fields_and_keeps_the_rest(client, database, ai_calls):
+    form = {**VALID_FORM, "idea": "board games"}
+
+    response = client.post("/host/suggest", data=form)
+
+    assert response.status_code == 200
+    assert 'value="Chill Games"' in response.text
+    assert ">Welcome! We play and chat.</textarea>" in response.text
+    assert ">board games</textarea>" in response.text
+    for name in ("starts_at", "place", "max_spots", "host"):
+        assert f'value="{VALID_FORM[name]}"' in response.text
+    assert count_hangouts(database) == 0  # It must never post the hangout.
+
+
+def test_suggestion_works_with_other_fields_empty(client, ai_calls):
+    response = client.post("/host/suggest", data={"idea": "board games"})
+
+    assert response.status_code == 200
+    assert 'value="Chill Games"' in response.text
+    assert "isn't posted yet" not in response.text
+
+
+def test_only_the_idea_is_sent_to_the_ai(client, ai_calls):
+    client.post(
+        "/host/suggest",
+        data={**VALID_FORM, "host": "Zelda", "cohort": "F99", "idea": "board games"},
+    )
+
+    # The app in these tests has no Gemini key, so the second value is None.
+    assert ai_calls == [
+        (("board games", None), {"title_limit": 80, "what_to_expect_limit": 500})
+    ]
+
+
+def test_ai_failure_keeps_the_form_working(client, database, monkeypatch):
+    def failing_suggest(*args, **options):
+        raise SuggestionError
+
+    monkeypatch.setattr(routes, "suggest_hangout", failing_suggest)
+    form = {**VALID_FORM, "idea": "board games"}
+
+    response = client.post("/host/suggest", data=form)
+
+    assert response.status_code == 502
+    assert AI_FAILED in unescape(response.text)  # Turns &#39; back into '.
+    assert 'value="Chess Club"' in response.text
+    assert ">Beginners welcome</textarea>" in response.text
+    # The same form can still be posted.
+    assert client.post("/host", data=form).status_code == 302
+    assert count_hangouts(database) == 1
+
+
+def test_missing_gemini_key_shows_friendly_message(client):
+    # No fake here: the real code must stop before contacting Gemini.
+    response = client.post("/host/suggest", data={"idea": "board games"})
+
+    assert response.status_code == 502
+    assert AI_FAILED in unescape(response.text)  # Turns &#39; back into '.
+
+
+@pytest.mark.parametrize("idea", ["", "   ", "x" * 201])
+def test_bad_idea_never_reaches_the_ai(client, ai_calls, idea):
+    response = client.post("/host/suggest", data={**VALID_FORM, "idea": idea})
+
+    assert response.status_code == 400
+    assert 'id="idea-error"' in response.text
+    assert 'value="Chess Club"' in response.text
+    assert ai_calls == []
+
+
+def test_idea_at_the_limit_is_accepted(client, ai_calls):
+    response = client.post("/host/suggest", data={"idea": "x" * 200})
+
+    assert response.status_code == 200
+
+
+@pytest.mark.parametrize("name, limit", [("title", 80), ("what_to_expect", 500)])
+def test_length_limits_when_posting(client, database, name, limit):
+    too_long = client.post("/host", data={**VALID_FORM, name: "x" * (limit + 1)})
+
+    assert too_long.status_code == 400
+    assert f"{limit} characters or fewer" in too_long.text
+    assert count_hangouts(database) == 0
+
+    at_limit = client.post("/host", data={**VALID_FORM, name: "x" * limit})
+
+    assert at_limit.status_code == 302
+    assert count_hangouts(database) == 1
+
+
+def test_line_breaks_count_as_one_character(client):
+    # 251 letters and 249 line breaks: 500 to the browser, but sent as 749.
+    text = "x\r\n" * 249 + "xx"
+
+    response = client.post("/host", data={**VALID_FORM, "what_to_expect": text})
+
+    assert response.status_code == 302
+
+
+def test_form_has_the_same_limits_in_html(client):
+    page = client.get("/host").text
+
+    for name, limit in [("idea", 200), ("title", 80), ("what_to_expect", 500)]:
+        tag = page.split(f'id="{name}"')[1].split(">")[0]
+        assert f'maxlength="{limit}"' in tag
