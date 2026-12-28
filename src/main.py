@@ -30,16 +30,30 @@ def get_secret_key(env_file=ENV_FILE):
     return key
 
 
-def create_app(database=DEFAULT_DATABASE, secret_key=None):
+def get_gemini_key():
+    """Read GEMINI_API_KEY, or return None. The app works without it.
+
+    Call this after get_secret_key(), which loads the .env file.
+    """
+    key = os.environ.get("GEMINI_API_KEY", "").strip()
+    return None if key in ("", PLACEHOLDER_KEY) else key
+
+
+def create_app(database=DEFAULT_DATABASE, secret_key=None, gemini_api_key=None):
     """Build the Flask app and connect its pages and database.
 
-    Tests pass in a temporary database and a fake key, so they never touch
+    Tests pass in a temporary database and fake keys, so they never touch
     the real database or read .env.
     """
+    if secret_key is None:
+        secret_key = get_secret_key()
+        gemini_api_key = get_gemini_key()
+
     app = Flask(__name__)
     app.config["DATABASE"] = database
     # Flask signs the session cookie with this key, so nobody can alter it.
-    app.config["SECRET_KEY"] = secret_key or get_secret_key()
+    app.config["SECRET_KEY"] = secret_key
+    app.config["GEMINI_API_KEY"] = gemini_api_key
     # Other websites can't send this cookie along with a form they submit.
     app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
     create_tables(database)

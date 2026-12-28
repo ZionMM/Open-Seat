@@ -14,12 +14,18 @@ from flask import (
     url_for,
 )
 
+from src.ai_client import SuggestionError, suggest_hangout
 from src.data_layer import add_hangout, get_upcoming_hangouts, join_hangout
 
 # A blueprint is a group of routes that main.py connects to the app.
 pages = Blueprint("pages", __name__)
 
 MAX_SPOTS_LIMIT = 100
+
+# The most characters allowed. The templates use these numbers too.
+IDEA_LIMIT = 200
+TITLE_LIMIT = 80
+WHAT_TO_EXPECT_LIMIT = 500
 
 # Each field on the host form, and the message shown when it has a problem.
 HOST_FORM_ERRORS = {
@@ -186,24 +192,30 @@ def escape_calendar_text(text):
 @pages.get("/host")
 def show_host_form():
     """Show an empty form for hosting a hangout."""
-    return render_host_form(values={}, errors={})
+    return render_host_form(values={})
 
 
 @pages.post("/host")
 def host_hangout():
     """Save the hangout, or show the form again with error messages."""
-    # strip() removes spaces at the ends, so "   " counts as blank.
-    values = {name: request.form.get(name, "").strip() for name in HOST_FORM_ERRORS}
+    values = read_host_form()
     starts_at = parse_future_time(values["starts_at"])
     max_spots = parse_spots(values["max_spots"])
 
     # None or blank means there was a problem with that field.
-    checked = {**values, "starts_at": starts_at, "max_spots": max_spots}
+    checked = {name: values[name] for name in HOST_FORM_ERRORS}
+    checked.update(starts_at=starts_at, max_spots=max_spots)
     errors = {
         name: message
         for name, message in HOST_FORM_ERRORS.items()
         if not checked[name]
     }
+    if len(values["title"]) > TITLE_LIMIT:
+        errors["title"] = f"Keep the title to {TITLE_LIMIT} characters or fewer."
+    if len(values["what_to_expect"]) > WHAT_TO_EXPECT_LIMIT:
+        errors["what_to_expect"] = (
+            f"Keep this to {WHAT_TO_EXPECT_LIMIT} characters or fewer."
+        )
     if errors:
         # 400 tells the browser that the submitted form had a problem.
         return render_host_form(values, errors), 400
@@ -213,10 +225,58 @@ def host_hangout():
     return redirect(url_for("pages.home"))
 
 
-def render_host_form(values, errors):
+@pages.post("/host/suggest")
+def suggest():
+    """Fill in the title and "What to expect" with AI. This never saves a hangout."""
+    values = read_host_form()
+    idea = values["idea"]
+    if not idea:
+        return render_host_form(values, idea_error="Please add your idea first."), 400
+    if len(idea) > IDEA_LIMIT:
+        message = f"Keep your idea to {IDEA_LIMIT} characters or fewer."
+        return render_host_form(values, idea_error=message), 400
+
+    try:
+        # Send only the idea. Names and the other fields never go to the AI.
+        suggestion = suggest_hangout(
+            idea,
+            current_app.config["GEMINI_API_KEY"],
+            title_limit=TITLE_LIMIT,
+            what_to_expect_limit=WHAT_TO_EXPECT_LIMIT,
+        )
+    except SuggestionError:
+        message = (
+            "Couldn't get ideas right now. You can still fill in the form yourself."
+        )
+        # 502 means another service we rely on failed.
+        return render_host_form(values, idea_error=message), 502
+
+    # The suggestion replaces these two fields. The rest stay as typed.
+    return render_host_form({**values, **suggestion}, suggested=True)
+
+
+def read_host_form():
+    """Return what the person typed in each box, tidied up."""
+    values = {}
+    for name in ("idea", *HOST_FORM_ERRORS):
+        # Browsers count a line break as 1 character but send it as 2 (\r\n).
+        text = request.form.get(name, "").replace("\r\n", "\n")
+        values[name] = text.strip()  # So "   " counts as blank.
+    return values
+
+
+def render_host_form(values, errors=None, idea_error=None, suggested=False):
     """Build the host form page, filled with what the person typed."""
     return render_template(
-        "host.html", values=values, errors=errors, max_spots_limit=MAX_SPOTS_LIMIT
+        "host.html",
+        values=values,
+        errors=errors or {},
+        idea_error=idea_error,
+        suggested=suggested,
+        max_spots_limit=MAX_SPOTS_LIMIT,
+        idea_limit=IDEA_LIMIT,
+        title_limit=TITLE_LIMIT,
+        what_to_expect_limit=WHAT_TO_EXPECT_LIMIT,
     )
 
 

@@ -13,16 +13,32 @@
 
 {% block content %}
 <h1>Host a hangout</h1>
-<p>Every field is required.</p>
+<p>Every field is required, except the idea box.</p>
 
 {% if errors %}
 <p class="error" role="alert">Your hangout isn't posted yet. Please fix the problems below.</p>
 {% endif %}
 
 <form class="form" method="post" action="{{ url_for('pages.host_hangout') }}">
+  {# Pressing Enter uses the first button in a form. This hidden one makes sure
+     Enter posts the hangout instead of asking the AI. #}
+  <button type="submit" hidden></button>
+
+  <div class="idea-box">
+    <label for="idea">Your idea (optional)</label>
+    <p id="idea-help">Need help? Describe your idea and AI will suggest a title and "What to expect". Don't include names.</p>
+    <textarea id="idea" name="idea" rows="2" maxlength="{{ idea_limit }}" placeholder="Something chill with board games" aria-describedby="idea-help{% if idea_error %} idea-error{% endif %}" {% if idea_error %}aria-invalid="true"{% endif %}>{{ values.idea }}</textarea>
+    {% if idea_error %}<p class="error" id="idea-error" role="alert">{{ idea_error }}</p>{% endif %}
+    {# formaction sends the form to a different address, which never posts it.
+       formnovalidate lets the other fields be empty. #}
+    <button class="button-secondary" type="submit" formaction="{{ url_for('pages.suggest') }}" formnovalidate>Help me host</button>
+    <p>This replaces the title and "What to expect" below. It can take a few seconds.</p>
+    {% if suggested %}<p class="notice" role="status">Here's a suggestion. Edit anything you like before you post.</p>{% endif %}
+  </div>
+
   <div>
     <label for="title">Title</label>
-    <input id="title" name="title" value="{{ values.title }}" required {{ error_attributes("title") }}>
+    <input id="title" name="title" maxlength="{{ title_limit }}" value="{{ values.title }}" required {{ error_attributes("title") }}>
     {{ error_message("title") }}
   </div>
   <div>
@@ -47,7 +63,7 @@
   </div>
   <div>
     <label for="what_to_expect">What to expect</label>
-    <textarea id="what_to_expect" name="what_to_expect" rows="4" required {{ error_attributes("what_to_expect") }}>{{ values.what_to_expect }}</textarea>
+    <textarea id="what_to_expect" name="what_to_expect" rows="6" maxlength="{{ what_to_expect_limit }}" required {{ error_attributes("what_to_expect") }}>{{ values.what_to_expect }}</textarea>
     {{ error_message("what_to_expect") }}
   </div>
   <button class="button-primary" type="submit">Post hangout</button>

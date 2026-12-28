@@ -2,7 +2,7 @@
 
 import pytest
 
-from src.main import create_app, get_secret_key
+from src.main import create_app, get_gemini_key, get_secret_key
 
 
 @pytest.fixture(autouse=True)
@@ -38,3 +38,21 @@ def test_app_uses_the_key_it_is_given(tmp_path):
     app = create_app(tmp_path / "test.db", secret_key="test-key")
 
     assert app.config["SECRET_KEY"] == "test-key"
+
+
+@pytest.mark.parametrize(
+    "value, expected",
+    [("abc123", "abc123"), ("", None), ("your-key-here", None)],
+)
+def test_gemini_key_is_optional(monkeypatch, value, expected):
+    monkeypatch.setenv("GEMINI_API_KEY", value)
+
+    assert get_gemini_key() == expected
+
+
+def test_app_with_fake_key_ignores_the_real_gemini_key(monkeypatch, tmp_path):
+    monkeypatch.setenv("GEMINI_API_KEY", "real-key")
+
+    app = create_app(tmp_path / "test.db", secret_key="test-key")
+
+    assert app.config["GEMINI_API_KEY"] is None

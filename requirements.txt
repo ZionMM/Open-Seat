@@ -16,3 +16,4 @@ python-dotenv
 
 # AI APIs: uncomment if your code calls a model directly
 # anthropic
+google-genai

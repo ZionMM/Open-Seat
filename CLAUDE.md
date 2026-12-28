@@ -17,7 +17,8 @@ Accounts, chat, comments, homework Q&A, profiles, notifications,
 editing or deleting events.
 
 ## Stack
-Python, Flask, SQLite, HTML/CSS, pytest, python-dotenv. Gemini for feature 4.
+Python, Flask, SQLite, HTML/CSS, pytest, python-dotenv. Gemini
+(google-genai package) for feature 4.
 
 ## Structure
 - src/main.py: starts the app
@@ -54,6 +55,9 @@ Mobile-friendly, simple, easy to read. Font: Inter.
 - Collect only first name and cohort. Never send names to the AI.
 - Remember joins in a permanent Flask session (a signed cookie). Save only
   hangout IDs in it, never names or cohorts.
+- Send only the "Your idea" text to the AI, nothing else from the form.
+- Limits: idea 200 characters, title 80, "What to expect" 500. Check them on the
+  server and in the HTML.
 - If the AI call fails, the host form must still work.
 
 ## How to work with me
@@ -67,6 +71,7 @@ Mobile-friendly, simple, easy to read. Font: Inter.
 - Don't commit or push unless I ask.
 - Never commit .env or put secrets in code.
 - Tests must work without .env: pass create_app() a fake secret_key.
+- Tests must never call the real Gemini: use a fake client.
 
 ## Commands
 - Set up: python3 -m venv .venv && source .venv/bin/activate
