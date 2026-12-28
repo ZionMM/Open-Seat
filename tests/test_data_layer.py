@@ -1,5 +1,7 @@
 """Tests for src/data_layer.py and the sample data that uses it."""
 
+import sqlite3
+from contextlib import closing
 from datetime import datetime, timedelta
 
 import pytest
@@ -31,6 +33,7 @@ def add_test_hangout(database, title, days_from_now, max_spots=5):
         max_spots=max_spots,
         host="Sam",
         what_to_expect="Snacks",
+        category="food",
     )
 
 
@@ -93,3 +96,54 @@ def test_past_or_missing_hangout_cannot_be_joined(database):
 
     assert join_hangout(database, 1, "Sam", "Fall 2026") == "closed"
     assert join_hangout(database, 999, "Sam", "Fall 2026") == "closed"
+
+
+def test_category_is_saved(database):
+    add_test_hangout(database, "Lunch", days_from_now=1)
+
+    assert get_upcoming_hangouts(database)[0]["category"] == "food"
+
+
+def test_old_database_gets_categories_and_keeps_its_data(tmp_path):
+    # Build a database the way it looked before categories existed.
+    path = tmp_path / "old.db"
+    with closing(sqlite3.connect(path)) as connection, connection:
+        connection.execute(
+            """
+            CREATE TABLE hangouts (
+                id INTEGER PRIMARY KEY,
+                title TEXT NOT NULL,
+                starts_at TEXT NOT NULL,
+                place TEXT NOT NULL,
+                max_spots INTEGER NOT NULL,
+                host TEXT NOT NULL,
+                what_to_expect TEXT NOT NULL
+            )
+            """
+        )
+        connection.execute(
+            """
+            INSERT INTO hangouts
+            VALUES (7, 'Chess', '2999-01-05T18:00', 'Lounge', 5, 'Sam', 'Fun')
+            """
+        )
+        connection.execute(
+            """
+            CREATE TABLE joins (
+                id INTEGER PRIMARY KEY,
+                hangout_id INTEGER,
+                first_name TEXT,
+                cohort TEXT
+            )
+            """
+        )
+        connection.execute("INSERT INTO joins VALUES (1, 7, 'Ana', 'A')")
+
+    create_tables(path)
+    create_tables(path)  # Starting the app again must not cause an error.
+
+    [hangout] = get_upcoming_hangouts(path)
+    assert hangout["id"] == 7
+    assert hangout["title"] == "Chess"
+    assert hangout["category"] == "other"
+    assert hangout["spots_left"] == 4  # The join is still there.

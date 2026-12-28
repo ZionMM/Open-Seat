@@ -35,9 +35,13 @@ COHORTS = [
     "Cohort B - Tellos",
 ]
 
+# The choices in the category dropdown and the homepage filter.
+CATEGORIES = ["games", "study", "food", "other"]
+
 # Each field on the host form, and the message shown when it has a problem.
 HOST_FORM_ERRORS = {
     "title": "Please add a title.",
+    "category": "Please choose a category from the list.",
     "starts_at": "Pick a date and time in the future.",
     "place": "Please add a place.",
     "max_spots": f"Enter a whole number from 1 to {MAX_SPOTS_LIMIT}.",
@@ -76,7 +80,11 @@ def home():
     joined_id = request.args.get("joined", type=int)
     if joined_id not in get_joined_ids():
         joined_id = None  # This browser didn't join it, so ignore the address.
-    return render_home(open_id=joined_id, just_joined=True)
+    # /?category=games shows only games. Anything not on the list shows them all.
+    category = request.args.get("category")
+    if category not in CATEGORIES:
+        category = None
+    return render_home(open_id=joined_id, just_joined=True, category=category)
 
 
 @pages.post("/hangouts/<int:hangout_id>/join")
@@ -151,15 +159,31 @@ def find_upcoming(hangout_id):
     return None
 
 
-def render_home(open_id=None, just_joined=False, values=None, errors=None, notice=None):
-    """Build the homepage. open_id is the hangout whose details start open."""
+def render_home(
+    open_id=None,
+    just_joined=False,
+    values=None,
+    errors=None,
+    notice=None,
+    category=None,
+):
+    """Build the homepage.
+
+    open_id is the hangout whose details start open. category limits the
+    "Upcoming hangouts" list, but never "My hangouts".
+    """
     hangouts = get_upcoming_hangouts(current_app.config["DATABASE"])
     joined_ids = get_joined_ids()
+    other_hangouts = [h for h in hangouts if h["id"] not in joined_ids]
+    if category:
+        other_hangouts = [h for h in other_hangouts if h["category"] == category]
     return render_template(
         "index.html",
         hangouts=hangouts,
         my_hangouts=[h for h in hangouts if h["id"] in joined_ids],
-        other_hangouts=[h for h in hangouts if h["id"] not in joined_ids],
+        other_hangouts=other_hangouts,
+        categories=CATEGORIES,
+        chosen_category=category,
         joined_ids=joined_ids,
         cohorts=COHORTS,
         name_limit=NAME_LIMIT,
@@ -220,6 +244,8 @@ def host_hangout():
     # None or blank means there was a problem with that field.
     checked = {name: values[name] for name in HOST_FORM_ERRORS}
     checked.update(starts_at=starts_at, max_spots=max_spots)
+    if values["category"] not in CATEGORIES:
+        checked["category"] = None
     errors = {
         name: message
         for name, message in HOST_FORM_ERRORS.items()
@@ -296,6 +322,7 @@ def render_host_form(values, errors=None, idea_error=None, suggested=False):
         errors=errors or {},
         idea_error=idea_error,
         suggested=suggested,
+        categories=CATEGORIES,
         max_spots_limit=MAX_SPOTS_LIMIT,
         idea_limit=IDEA_LIMIT,
         title_limit=TITLE_LIMIT,

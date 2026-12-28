@@ -36,6 +36,7 @@
   {% for hangout in hangouts %}
   <li class="card">
     <h3><button class="card-button" type="button" aria-haspopup="dialog" data-opens="hangout-{{ hangout.id }}">{{ hangout.title }}</button></h3>
+    <p class="tag">{{ hangout.category | capitalize }}</p>
     {% if joined %}<p class="tag">Joined</p>{% endif %}
     <dl class="details">
       <div><dt>When</dt><dd>{{ hangout.starts_at | friendly_time }}</dd></div>
@@ -59,9 +60,20 @@
 <p>You haven't joined any hangouts yet.</p>
 {% endif %}
 
-<h2>Upcoming hangouts</h2>
+<h2 id="upcoming">Upcoming hangouts</h2>
+{% if hangouts %}
+{# The #upcoming in each link keeps this part of the page in view. #}
+<nav class="filter" aria-label="Filter by category">
+  <a href="{{ url_for('pages.home', _anchor='upcoming') }}" {% if not chosen_category %}aria-current="true"{% endif %}>All</a>
+  {% for category in categories %}
+  <a href="{{ url_for('pages.home', category=category, _anchor='upcoming') }}" {% if category == chosen_category %}aria-current="true"{% endif %}>{{ category | capitalize }}</a>
+  {% endfor %}
+</nav>
+{% endif %}
 {% if other_hangouts %}
 {{ hangout_list(other_hangouts, joined=false) }}
+{% elif chosen_category %}
+<p>No hangouts under "{{ chosen_category | capitalize }}" right now.</p>
 {% elif my_hangouts %}
 <p>No other hangouts right now.</p>
 {% else %}
@@ -81,6 +93,8 @@
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2l12 12M14 2L2 14"/></svg>
       </button>
     </div>
+
+    <p class="tag">{{ hangout.category | capitalize }}</p>
 
     {% if is_open and just_joined %}
     <p class="notice" role="status">You're in! See you there.</p>

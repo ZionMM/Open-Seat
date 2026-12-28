@@ -62,6 +62,7 @@ def test_homepage_shows_all_hangout_details(client, database):
         max_spots=7,
         host="Sam",
         what_to_expect="Beginners welcome",
+        category="games",
     )
 
     page = client.get("/").text
@@ -84,6 +85,7 @@ def test_homepage_shows_message_when_no_hangouts(client):
 
 VALID_FORM = {
     "title": "Chess Club",
+    "category": "games",
     "starts_at": "2999-01-05T18:30",
     "place": "Room 204",
     "max_spots": "7",
@@ -144,6 +146,8 @@ def test_form_keeps_what_was_typed_after_an_error(client):
     for name, value in VALID_FORM.items():
         if name == "what_to_expect":
             assert f">{value}</textarea>" in page
+        elif name == "category":
+            assert f'value="{value}" selected' in page
         elif name != "title":
             assert f'value="{value}"' in page
 
@@ -385,6 +389,7 @@ def test_suggestion_fills_two_fields_and_keeps_the_rest(client, database, ai_cal
     assert ">board games</textarea>" in response.text
     for name in ("starts_at", "place", "max_spots", "host"):
         assert f'value="{VALID_FORM[name]}"' in response.text
+    assert 'value="games" selected' in response.text
     assert count_hangouts(database) == 0  # It must never post the hangout.
 
 
@@ -536,3 +541,67 @@ def test_unlisted_cohort_is_rejected(client, database, cohort):
 
 def test_cohort_names_are_30_characters_or_fewer():
     assert all(1 <= len(cohort) <= 30 for cohort in routes.COHORTS)
+
+
+# --- Category tags and filter ---
+
+@pytest.mark.parametrize("category", routes.CATEGORIES)
+def test_each_category_can_be_saved_and_shows_its_tag(client, category):
+    client.post("/host", data={**VALID_FORM, "category": category})
+
+    page = client.get("/").text
+
+    # Once on the card and once in the pop-up.
+    assert page.count(f'<p class="tag">{category.capitalize()}</p>') == 2
+
+
+@pytest.mark.parametrize("category", ["", "sports", "Games"])
+def test_unlisted_category_is_rejected(client, database, category):
+    response = client.post("/host", data={**VALID_FORM, "category": category})
+
+    assert response.status_code == 400
+    assert "Please choose a category from the list." in response.text
+    assert count_hangouts(database) == 0
+
+
+def test_filter_shows_only_matching_hangouts(client):
+    client.post("/host", data=VALID_FORM)
+    client.post("/host", data={**VALID_FORM, "title": "Tacos", "category": "food"})
+
+    section = upcoming_section(client.get("/?category=food").text)
+
+    assert "Tacos" in section
+    assert "Chess Club" not in section
+    # The chosen filter is marked, and it's the only one.
+    assert section.count("aria-current") == 1
+    assert 'aria-current="true">Food</a>' in section
+
+
+def test_filter_never_hides_my_hangouts(client):
+    client.post("/host", data=VALID_FORM)
+    client.post("/hangouts/1/join", data=JOIN_FORM)
+
+    page = client.get("/?category=food").text
+
+    assert "Chess Club" in my_section(page)
+
+
+def test_empty_category_shows_message(client):
+    client.post("/host", data=VALID_FORM)
+
+    section = upcoming_section(client.get("/?category=food").text)
+
+    assert 'No hangouts under "Food" right now.' in section
+    assert "Chess Club" not in section
+
+
+@pytest.mark.parametrize("address", ["/", "/?category=", "/?category=sports"])
+def test_no_or_unknown_category_shows_everything(client, address):
+    client.post("/host", data=VALID_FORM)
+    client.post("/host", data={**VALID_FORM, "title": "Tacos", "category": "food"})
+
+    section = upcoming_section(client.get(address).text)
+
+    assert "Chess Club" in section
+    assert "Tacos" in section
+    assert 'aria-current="true">All</a>' in section
