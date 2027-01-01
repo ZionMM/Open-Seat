@@ -2,12 +2,23 @@
 :root {
   color-scheme: light dark; /* Follow the device setting by default. */
 
-  --text: light-dark(#0f0800, #fff8f0);
-  --background: light-dark(#c3dfea, #112831);
-  --primary: light-dark(#b47c04, #fbc44b);
-  --secondary: #d16347;
-  --accent: light-dark(#90d0c3, #2f6f62);
-  --button-text: #0f0800;
+  --background: light-dark(#f5f2ff, #17132f);
+  --card: light-dark(#ffffff, #231d47);
+  --text: light-dark(#221b4b, #f4f1ff);
+  --border: light-dark(#221b4b, #8f86d9);
+  --banner: light-dark(#ffe58a, #322a66);
+  --button: light-dark(#4b3fd1, #b9b0ff);
+  --button-text: light-dark(#ffffff, #17132f);
+
+  /* The tops of the cards look the same in both themes. */
+  --card-top-text: #221b4b;
+  --card-top-1: #cde7ff;
+  --card-top-2: #ffd3bf;
+  --card-top-3: #bff0dc;
+  --card-top-4: #f6ccf0;
+
+  --heading-font: "Fredoka", "Inter", system-ui, sans-serif;
+  --page-padding: 1rem;
 }
 
 /* theme.js sets data-theme when the user has made a choice. */
@@ -18,6 +29,8 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
 }
+
+/* --- Whole page --- */
 
 * {
   box-sizing: border-box;
@@ -31,34 +44,32 @@ body {
   line-height: 1.5;
 }
 
-.site-header,
 main {
-  max-width: 45rem;
+  max-width: 70rem;
   margin: 0 auto;
-  padding: 1rem;
+  padding: 1.5rem var(--page-padding) 3rem;
 }
 
-.site-header {
-  display: flex;
-  justify-content: flex-end;
+h1,
+h2,
+h3 {
+  font-family: var(--heading-font);
+  font-weight: 700;
+  line-height: 1.2;
 }
 
 h1 {
   margin: 0;
-  font-size: 2rem;
-  line-height: 1.2;
+  font-size: 2.25rem;
 }
 
-button,
-.button {
-  min-height: 2.75rem; /* Easy to tap on a phone. */
-  padding: 0.5rem 1rem;
-  border: 0;
-  border-radius: 0.5rem;
-  color: var(--button-text);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
+h2 {
+  margin: 2rem 0 1rem;
+  font-size: 1.625rem;
+}
+
+a:not(.button) {
+  color: inherit;
 }
 
 a:focus-visible,
@@ -70,36 +81,86 @@ textarea:focus-visible {
   outline-offset: 3px;
 }
 
-/* A link that looks like a button. */
-.button {
-  display: inline-block;
+/* --- Header --- */
+
+.site-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  /* The bar fills the screen, but its contents line up with the page below. */
+  padding: 0.75rem max(var(--page-padding), (100% - 70rem) / 2 + var(--page-padding));
+  border-bottom: 3px solid var(--border);
+  background: var(--card);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: 2rem;
+  font-family: var(--heading-font);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
   text-decoration: none;
 }
 
-a:not(.button) {
-  color: inherit;
+.brand img {
+  border-radius: 50%; /* Crops the square picture to a circle. */
+  object-fit: cover;
+}
+
+/* --- Buttons --- */
+
+button,
+.button {
+  min-height: 2.75rem; /* Easy to tap on a phone. */
+  padding: 0.5rem 1.5rem;
+  border: 3px solid transparent;
+  border-radius: 2rem;
+  font-family: var(--heading-font);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+/* A link that looks like a button. */
+.button {
+  display: inline-block;
+  text-align: center;
+  text-decoration: none;
 }
 
 .button-primary {
-  background: var(--primary);
+  background: var(--button);
+  color: var(--button-text);
 }
 
-.button-secondary {
-  background: var(--secondary);
+.button-outline {
+  border-color: var(--border);
+  background: var(--card);
+  color: var(--text);
+}
+
+.button-primary:hover,
+.button-outline:hover {
+  box-shadow: 0 0 0 2px var(--border);
 }
 
 /* A round button that holds an icon instead of words. */
 .button-icon {
+  flex: none;
   width: 2.75rem;
   height: 2.75rem;
-  padding: 0.625rem;
+  padding: 0.5rem;
   border-radius: 50%;
 }
 
 .button-icon svg {
   display: block;
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 100%;
+  height: 100%;
   fill: none;
   stroke: currentColor; /* Uses the button's text color. */
   stroke-width: 2;
@@ -107,57 +168,199 @@ a:not(.button) {
   stroke-linejoin: round;
 }
 
-h2 {
-  margin: 1.5rem 0 1rem;
-  font-size: 1.375rem;
+/* --- Homepage --- */
+
+.banner {
+  display: flex;
+  flex-wrap: wrap; /* The button moves below the words on a phone. */
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding: 2rem;
+  border: 3px solid var(--border);
+  border-radius: 2rem;
+  background: var(--banner);
 }
 
+.banner p {
+  margin: 0.25rem 0 0;
+  font-size: 1.0625rem;
+}
+
+.empty-box {
+  margin: 0;
+  padding: 1.5rem;
+  border: 3px dashed var(--border);
+  border-radius: 1.5rem;
+  background: var(--card);
+}
+
+.filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.filter a {
+  min-height: 2.75rem;
+  padding: 0.375rem 1rem;
+  border: 3px solid var(--border);
+  border-radius: 2rem;
+  background: var(--card);
+  font-family: var(--heading-font);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.filter a:hover {
+  text-decoration: underline;
+}
+
+/* The chosen filter also gets a check mark, so it doesn't rely on color. */
+.filter a[aria-current] {
+  background: var(--button);
+  color: var(--button-text);
+}
+
+.filter a[aria-current]::before {
+  content: "✓ ";
+  content: "✓ " / ""; /* Screen readers already hear that it's chosen. */
+}
+
+/* --- Cards --- */
+
+/* As many columns as fit. On a phone, that's one. */
 .hangout-list {
   display: grid;
-  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: 1.5rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .card {
-  padding: 1rem;
-  border: 1px solid var(--text);
-  border-radius: 0.75rem;
+  position: relative; /* Keeps the stretched button inside its card. */
+  display: flex;
+  flex-direction: column;
+  border: 3px solid var(--border);
+  border-radius: 1.5rem;
+  background: var(--card);
   overflow-wrap: anywhere; /* Long words wrap instead of leaving the card. */
 }
 
+.card:hover {
+  box-shadow: 0 0 0 2px var(--border);
+}
+
 .card h3,
-.card h4,
 .card p {
   margin: 0;
 }
 
 .card h3 {
-  font-size: 1.25rem;
+  font-size: 1.5rem;
 }
 
-.details {
-  margin: 0.5rem 0 1rem;
+.card-top {
+  padding: 1.25rem;
+  border-bottom: 3px solid var(--border);
+  border-radius: 1.3rem 1.3rem 0 0;
+  background: var(--card-top-1);
+  color: var(--card-top-text);
 }
 
-.details div {
+/* The four colors repeat: cards 2, 6, 10... then 3, 7, 11... and so on. */
+.card:nth-child(4n + 2) .card-top {
+  background: var(--card-top-2);
+}
+
+.card:nth-child(4n + 3) .card-top {
+  background: var(--card-top-3);
+}
+
+.card:nth-child(4n + 4) .card-top {
+  background: var(--card-top-4);
+}
+
+.card-date {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.card-body {
   display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.25rem;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 
-.details dt {
-  flex: 0 0 5.5rem; /* Lines up the details in a column. */
+.tag {
+  width: fit-content;
+  padding: 0 0.75rem;
+  border: 3px solid var(--border);
+  border-radius: 1rem;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 
-.details dd {
-  margin: 0;
+.seats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  font-weight: 700;
+}
+
+.dots {
+  display: flex;
+  gap: 0.25rem; /* Small enough for 10 dots and the number on one line. */
+}
+
+.dot {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: var(--button);
+}
+
+.card-button {
+  margin-top: auto; /* Lines up the buttons in a row of cards. */
+}
+
+/* Stretches the button over the whole card, so any part is clickable. */
+.card-button::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 1.3rem;
+  content: "";
+}
+
+/* --- Forms --- */
+
+.form-page {
+  max-width: 40rem;
+  margin: 0 auto;
 }
 
 .form {
   display: grid;
   gap: 1rem;
+}
+
+.form-card {
+  padding: 1.25rem;
+  border: 3px solid var(--border);
+  border-radius: 1.5rem;
+  background: var(--card);
 }
 
 .form label {
@@ -172,16 +375,36 @@ h2 {
   width: 100%;
   min-height: 2.75rem;
   padding: 0.5rem 0.75rem;
-  border: 1px solid var(--text);
-  border-radius: 0.5rem;
+  border: 3px solid var(--border);
+  border-radius: 0.75rem;
   background: var(--background);
   color: var(--text);
   font: inherit;
 }
 
+/* The example text. The browser's gray is too faint in dark mode. */
+.form ::placeholder {
+  color: var(--text);
+  opacity: 0.75;
+}
+
 /* A thicker border marks a problem. The message explains it in words. */
 .form [aria-invalid="true"] {
-  border-width: 3px;
+  border-width: 6px;
+}
+
+.idea-box {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+  padding: 1rem;
+  border: 3px dashed var(--border);
+  border-radius: 1.25rem;
+}
+
+.idea-box label,
+.idea-box p {
+  margin: 0;
 }
 
 .error {
@@ -197,55 +420,7 @@ h2 {
   font-weight: 600;
 }
 
-/* The title is a real button, so keyboards and screen readers can use it. */
-.card {
-  position: relative;
-}
-
-.card .details {
-  margin-bottom: 0;
-}
-
-.card .tag,
-.modal .tag {
-  display: inline-block;
-  margin-top: 0.375rem;
-  padding: 0.125rem 0.625rem;
-  border-radius: 1rem;
-  background: var(--accent);
-  color: var(--text);
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-.card-button {
-  min-height: 0;
-  padding: 0;
-  background: none;
-  color: inherit;
-  text-align: left;
-}
-
-/* Stretches the title button over the whole card, so any part is clickable. */
-.card-button::after {
-  position: absolute;
-  inset: 0;
-  border-radius: 0.75rem;
-  content: "";
-}
-
-.card-button:focus-visible {
-  outline: none;
-}
-
-.card-button:focus-visible::after {
-  outline: 3px solid var(--text);
-  outline-offset: 3px;
-}
-
-.card:hover {
-  box-shadow: 0 0 0 2px var(--text);
-}
+/* --- Pop-up --- */
 
 .modal {
   width: calc(100% - 2rem);
@@ -253,9 +428,9 @@ h2 {
   max-height: calc(100% - 2rem);
   padding: 0;
   overflow-y: auto;
-  border: 1px solid var(--text);
-  border-radius: 0.75rem;
-  background: var(--background);
+  border: 3px solid var(--border);
+  border-radius: 1.5rem;
+  background: var(--card);
   color: var(--text);
   overflow-wrap: anywhere;
 }
@@ -269,24 +444,28 @@ h2 {
   overflow: hidden;
 }
 
-.modal-content {
-  padding: 1rem 1.25rem 1.25rem;
-}
-
 .modal-header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
+  padding: 1rem 1.25rem;
+  border-bottom: 3px solid var(--border);
+  background: var(--banner);
+}
+
+.modal-body {
+  padding: 1.25rem;
 }
 
 .modal h2 {
   margin: 0.375rem 0 0;
+  font-size: 1.5rem;
 }
 
 .modal h3 {
   margin: 1.25rem 0 0.25rem;
-  font-size: 1.125rem;
+  font-size: 1.1875rem;
 }
 
 .modal p {
@@ -307,8 +486,9 @@ h2 {
   flex: none;
   width: 2.75rem;
   height: 2.75rem;
-  margin-right: -0.75rem;
-  padding: 0.875rem;
+  margin-right: -0.5rem;
+  padding: 0.6875rem;
+  border-radius: 50%;
   background: none;
   color: inherit;
 }
@@ -318,8 +498,26 @@ h2 {
   width: 1rem;
   height: 1rem;
   stroke: currentColor;
-  stroke-width: 2;
+  stroke-width: 2.5;
   stroke-linecap: round;
+}
+
+.details {
+  margin: 0.75rem 0 1rem;
+}
+
+.details div {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.details dt {
+  flex: 0 0 5.5rem; /* Lines up the details in a column. */
+  font-weight: 600;
+}
+
+.details dd {
+  margin: 0;
 }
 
 .what-to-expect {
@@ -334,39 +532,14 @@ h2 {
   margin-bottom: 0.25rem;
 }
 
-.idea-box {
-  display: grid;
-  gap: 0.5rem;
-  justify-items: start;
-  padding: 1rem;
-  border: 1px dashed var(--text);
-  border-radius: 0.75rem;
-}
+/* --- Wider screens --- */
 
-.idea-box label,
-.idea-box p {
-  margin: 0;
-}
+@media (min-width: 40rem) {
+  :root {
+    --page-padding: 2.25rem;
+  }
 
-.filter {
-  display: flex;
-  flex-wrap: wrap;
-  margin: 0 -0.75rem 1rem; /* Lines up the first link with the heading. */
-}
-
-.filter a {
-  padding: 0.5rem 0.75rem; /* Easy to tap on a phone. */
-  text-decoration: none;
-}
-
-.filter a:hover {
-  text-decoration: underline;
-}
-
-/* The chosen filter is bold and underlined, so it doesn't rely on color. */
-.filter a[aria-current] {
-  font-weight: 700;
-  text-decoration: underline;
-  text-decoration-thickness: 3px;
-  text-underline-offset: 0.375rem;
+  .form-card {
+    padding: 2rem;
+  }
 }

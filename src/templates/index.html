@@ -34,30 +34,54 @@
 {% macro hangout_list(hangouts, joined) %}
 <ul class="hangout-list">
   {% for hangout in hangouts %}
+  {% set action = "See details" if joined or not hangout.spots_left else "Save me a seat" %}
   <li class="card">
-    <h3><button class="card-button" type="button" aria-haspopup="dialog" data-opens="hangout-{{ hangout.id }}">{{ hangout.title }}</button></h3>
-    <p class="tag">{{ hangout.category | capitalize }}</p>
-    {% if joined %}<p class="tag">Joined</p>{% endif %}
-    <dl class="details">
-      <div><dt>When</dt><dd>{{ hangout.starts_at | friendly_time }}</dd></div>
-      <div><dt>Where</dt><dd>{{ hangout.place }}</dd></div>
-      <div><dt>Spots left</dt><dd>{{ hangout.spots_left or "Full" }}</dd></div>
-    </dl>
+    <div class="card-top">
+      <p class="card-date">{{ hangout.starts_at | friendly_time }}</p>
+      <h3>{{ hangout.title }}</h3>
+    </div>
+    <div class="card-body">
+      <div class="tags">
+        <p class="tag">{{ hangout.category | capitalize }}</p>
+        {% if joined %}<p class="tag">Joined</p>{% endif %}
+      </div>
+      <p>{{ hangout.place }}</p>
+      {{ seats(hangout.spots_left) }}
+      {# The label adds the title, so screen readers can tell the buttons apart. #}
+      <button class="button-outline card-button" type="button" aria-haspopup="dialog" aria-label="{{ action }}: {{ hangout.title }}" data-opens="hangout-{{ hangout.id }}">{{ action }}</button>
+    </div>
   </li>
   {% endfor %}
 </ul>
 {% endmacro %}
 
+{# One dot per open seat, at most 10. Screen readers skip the dots and read the number. #}
+{% macro seats(spots_left) %}
+{% if spots_left %}
+<p class="seats">
+  <span class="dots" aria-hidden="true">{% for _ in range([spots_left, 10] | min) %}<span class="dot"></span>{% endfor %}</span>
+  <span>{{ spots_left }} open seat{{ "" if spots_left == 1 else "s" }}</span>
+</p>
+{% else %}
+<p class="seats">Full</p>
+{% endif %}
+{% endmacro %}
+
 {% block content %}
-<h1>Open Seat</h1>
-<p><a class="button button-primary" href="{{ url_for('pages.show_host_form') }}">Host a hangout</a></p>
+<section class="banner">
+  <div>
+    <h1>Pull up a chair.</h1>
+    <p>Meet fellows outside your cohort. Come solo, newcomers welcome.</p>
+  </div>
+  <a class="button button-primary" href="{{ url_for('pages.show_host_form') }}">+ Host a hangout</a>
+</section>
 {% if notice %}<p class="notice" role="alert">{{ notice }}</p>{% endif %}
 
 <h2>My hangouts</h2>
 {% if my_hangouts %}
 {{ hangout_list(my_hangouts, joined=true) }}
 {% else %}
-<p>You haven't joined any hangouts yet.</p>
+<p class="empty-box">You haven't joined any hangouts yet. There's a seat waiting below.</p>
 {% endif %}
 
 <h2 id="upcoming">Upcoming hangouts</h2>
@@ -93,43 +117,44 @@
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2l12 12M14 2L2 14"/></svg>
       </button>
     </div>
+    <div class="modal-body">
+      <p class="tag">{{ hangout.category | capitalize }}</p>
 
-    <p class="tag">{{ hangout.category | capitalize }}</p>
+      {% if is_open and just_joined %}
+      <p class="notice" role="status">You're in! See you there.</p>
+      {% endif %}
+      {% if form_errors.form %}
+      <p class="error" role="alert">{{ form_errors.form }}</p>
+      {% endif %}
 
-    {% if is_open and just_joined %}
-    <p class="notice" role="status">You're in! See you there.</p>
-    {% endif %}
-    {% if form_errors.form %}
-    <p class="error" role="alert">{{ form_errors.form }}</p>
-    {% endif %}
+      <dl class="details">
+        <div><dt>When</dt><dd>{{ hangout.starts_at | full_time }}</dd></div>
+        <div><dt>Where</dt><dd>{{ hangout.place }}</dd></div>
+        <div><dt>Host</dt><dd>{{ hangout.host }}</dd></div>
+        <div><dt>Spots left</dt><dd>{{ hangout.spots_left }} of {{ hangout.max_spots }}</dd></div>
+      </dl>
 
-    <dl class="details">
-      <div><dt>When</dt><dd>{{ hangout.starts_at | full_time }}</dd></div>
-      <div><dt>Where</dt><dd>{{ hangout.place }}</dd></div>
-      <div><dt>Host</dt><dd>{{ hangout.host }}</dd></div>
-      <div><dt>Spots left</dt><dd>{{ hangout.spots_left }} of {{ hangout.max_spots }}</dd></div>
-    </dl>
+      <h3>What to expect</h3>
+      <p class="what-to-expect">{{ hangout.what_to_expect }}</p>
 
-    <h3>What to expect</h3>
-    <p class="what-to-expect">{{ hangout.what_to_expect }}</p>
+      <div class="reminder">
+        <a class="button button-outline" href="{{ url_for('pages.reminder', hangout_id=hangout.id) }}">Set a reminder</a>
+        <p>Adds this to your calendar, with an alert 1 hour before.</p>
+      </div>
 
-    <div class="reminder">
-      <a class="button button-secondary" href="{{ url_for('pages.reminder', hangout_id=hangout.id) }}">Set a reminder</a>
-      <p>Adds this to your calendar, with an alert 1 hour before.</p>
+      {% if hangout.id in joined_ids %}
+      <h3>You've joined this hangout.</h3>
+      {% elif hangout.spots_left > 0 %}
+      <h3>Join this hangout</h3>
+      <form class="form" method="post" action="{{ url_for('pages.join', hangout_id=hangout.id) }}">
+        {{ name_field(hangout.id, form_values.first_name, form_errors.first_name) }}
+        {{ cohort_field(hangout.id, form_values.cohort, form_errors.cohort) }}
+        <button class="button-primary" type="submit">Join</button>
+      </form>
+      {% else %}
+      <h3>This hangout is full.</h3>
+      {% endif %}
     </div>
-
-    {% if hangout.id in joined_ids %}
-    <h3>You've joined this hangout.</h3>
-    {% elif hangout.spots_left > 0 %}
-    <h3>Join this hangout</h3>
-    <form class="form" method="post" action="{{ url_for('pages.join', hangout_id=hangout.id) }}">
-      {{ name_field(hangout.id, form_values.first_name, form_errors.first_name) }}
-      {{ cohort_field(hangout.id, form_values.cohort, form_errors.cohort) }}
-      <button class="button-primary" type="submit">Join</button>
-    </form>
-    {% else %}
-    <h3>This hangout is full.</h3>
-    {% endif %}
   </div>
 </dialog>
 {% endfor %}

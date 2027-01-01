@@ -35,11 +35,25 @@ def other_client(app):
     return app.test_client()
 
 
-def test_homepage_shows_open_seat(client):
-    response = client.get("/")
+@pytest.mark.parametrize("address", ["/", "/host"])
+def test_header_shows_logo_and_name(client, address):
+    response = client.get(address)
 
     assert response.status_code == 200
-    assert "<h1>Open Seat</h1>" in response.text
+    assert 'alt="Marcy Lab School logo"' in response.text
+    assert "<span>Open Seat</span>" in response.text
+
+
+def test_logo_file_can_be_loaded(client):
+    assert client.get("/static/images/marcy-logo.jpeg").status_code == 200
+
+
+def test_homepage_has_banner_with_host_button(client):
+    page = client.get("/").text
+
+    assert "<h1>Pull up a chair.</h1>" in page
+    assert "Meet fellows outside your cohort. Come solo, newcomers welcome." in page
+    assert 'href="/host">+ Host a hangout</a>' in page
 
 
 def test_homepage_has_labeled_theme_toggle(client):
@@ -70,7 +84,7 @@ def test_homepage_shows_all_hangout_details(client, database):
     assert "Chess Club" in page
     assert "Jan 5 at 6:30 PM" in page
     assert "Room 204" in page
-    assert "<dt>Spots left</dt><dd>7</dd>" in page
+    assert "7 open seats" in page
     assert "Sam" in page
     assert "Beginners welcome" in page
 
@@ -109,7 +123,7 @@ def test_valid_hangout_is_saved_and_shown(client):
     assert response.request.path == "/"
     assert "Chess Club" in response.text
     assert "Jan 5 at 6:30 PM" in response.text
-    assert "<dt>Spots left</dt><dd>7</dd>" in response.text
+    assert "7 open seats" in response.text
 
 
 # parametrize runs the same test once for each value in the list.
@@ -281,7 +295,8 @@ def upcoming_section(page):
 def test_joined_hangout_moves_to_my_hangouts(client):
     client.post("/host", data=VALID_FORM)
     client.post("/host", data={**VALID_FORM, "title": "Trivia"})
-    assert "You haven't joined any hangouts yet." in client.get("/").text
+    empty_message = "You haven't joined any hangouts yet. There's a seat waiting below."
+    assert empty_message in client.get("/").text
 
     client.post("/hangouts/1/join", data=JOIN_FORM)
     page = client.get("/").text
@@ -541,6 +556,45 @@ def test_unlisted_cohort_is_rejected(client, database, cohort):
 
 def test_cohort_names_are_30_characters_or_fewer():
     assert all(1 <= len(cohort) <= 30 for cohort in routes.COHORTS)
+
+
+# --- Seats on the cards ---
+
+@pytest.mark.parametrize(
+    "spots, dots, words",
+    [("1", 1, "1 open seat<"), ("7", 7, "7 open seats<"), ("12", 10, "12 open seats<")],
+)
+def test_card_shows_a_dot_per_open_seat_up_to_10(client, spots, dots, words):
+    client.post("/host", data={**VALID_FORM, "max_spots": spots})
+
+    section = upcoming_section(client.get("/").text)
+
+    assert section.count('class="dot"') == dots
+    assert words in section
+    assert ">Save me a seat</button>" in section
+
+
+def test_full_card_says_full(client, other_client):
+    client.post("/host", data={**VALID_FORM, "max_spots": "1"})
+    client.post("/hangouts/1/join", data=JOIN_FORM)
+
+    section = upcoming_section(other_client.get("/").text)
+
+    assert ">Full</p>" in section
+    assert 'class="dot"' not in section
+    assert "Save me a seat" not in section
+    assert ">See details</button>" in section
+
+
+def test_joined_card_says_joined(client):
+    client.post("/host", data=VALID_FORM)
+    client.post("/hangouts/1/join", data=JOIN_FORM)
+
+    section = my_section(client.get("/").text)
+
+    assert ">Joined</p>" in section
+    assert "Save me a seat" not in section
+    assert ">See details</button>" in section
 
 
 # --- Category tags and filter ---
