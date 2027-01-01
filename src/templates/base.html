@@ -6,16 +6,20 @@
   <title>{% block title %}Open Seat{% endblock %}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@400;600;700&display=swap">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <!-- Loaded in the head so a saved theme applies before the page appears. -->
   <script src="{{ url_for('static', filename='theme.js') }}"></script>
 </head>
 <body>
   <header class="site-header">
+    <a class="brand" href="{{ url_for('pages.home') }}">
+      <img src="{{ url_for('static', filename='images/marcy-logo.jpeg') }}" alt="Marcy Lab School logo" width="56" height="56">
+      <span>Open Seat</span>
+    </a>
     <!-- Hidden until theme.js runs, because it does nothing without JavaScript. -->
     <!-- theme.js shows one icon at a time. aria-label describes the button to screen readers. -->
-    <button id="theme-toggle" class="button-secondary button-icon" type="button" aria-label="Switch theme" hidden>
+    <button id="theme-toggle" class="button-outline button-icon" type="button" aria-label="Switch theme" hidden>
       <span id="icon-moon">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>

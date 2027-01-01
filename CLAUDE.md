@@ -29,18 +29,23 @@ Python, Flask, SQLite, HTML/CSS, pytest, python-dotenv. Gemini
 - tests/: one test file per module
 
 ## Design
-Mobile-friendly, simple, easy to read. Font: Inter.
+Mobile-friendly, simple, easy to read. Rounded corners, 3px borders.
+Fonts: Fredoka for headings and buttons, Inter for text.
 
 | Role | Light | Dark |
 |---|---|---|
-| Text | #0f0800 | #fff8f0 |
-| Background | #c3dfea | #112831 |
-| Primary (buttons) | #b47c04 | #fbc44b |
-| Secondary (buttons) | #d16347 | #d16347 |
-| Accent (tags) | #90d0c3 | #2f6f62 |
+| Background | #f5f2ff | #17132f |
+| Cards, header, pop-up | #ffffff | #231d47 |
+| Text | #221b4b | #f4f1ff |
+| Borders | #221b4b | #8f86d9 |
+| Banner, top of pop-up | #ffe58a | #322a66 |
+| Buttons, seat dots | #4b3fd1 | #b9b0ff |
+| Text on buttons | #ffffff | #17132f |
 
-- Text on primary and secondary buttons is #0f0800 in both themes.
-- Text on accent tags uses the theme's text color.
+- Card tops rotate through #cde7ff, #ffd3bf, #bff0dc and #f6ccf0, always with
+  #221b4b text, in both themes.
+- Main actions are filled buttons. Other buttons are outlined.
+- Cards show one dot per open seat (at most 10) plus the number in text.
 - Define colors once as CSS variables.
 - Follow the device's light/dark setting by default.
 - Add a toggle button that remembers the user's choice.

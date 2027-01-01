@@ -12,6 +12,7 @@
 {% endmacro %}
 
 {% block content %}
+<div class="form-page">
 <h1>Host a hangout</h1>
 <p>Every field is required, except the idea box.</p>
 
@@ -19,7 +20,7 @@
 <p class="error" role="alert">Your hangout isn't posted yet. Please fix the problems below.</p>
 {% endif %}
 
-<form class="form" method="post" action="{{ url_for('pages.host_hangout') }}">
+<form class="form form-card" method="post" action="{{ url_for('pages.host_hangout') }}">
   {# Pressing Enter uses the first button in a form. This hidden one makes sure
      Enter posts the hangout instead of asking the AI. #}
   <button type="submit" hidden></button>
@@ -31,7 +32,7 @@
     {% if idea_error %}<p class="error" id="idea-error" role="alert">{{ idea_error }}</p>{% endif %}
     {# formaction sends the form to a different address, which never posts it.
        formnovalidate lets the other fields be empty. #}
-    <button class="button-secondary" type="submit" formaction="{{ url_for('pages.suggest') }}" formnovalidate>Help me host</button>
+    <button class="button-outline" type="submit" formaction="{{ url_for('pages.suggest') }}" formnovalidate>Help me host</button>
     <p>This replaces the title and "What to expect" below. It can take a few seconds.</p>
     {% if suggested %}<p class="notice" role="status">Here's a suggestion. Edit anything you like before you post.</p>{% endif %}
   </div>
@@ -79,4 +80,5 @@
   <button class="button-primary" type="submit">Post hangout</button>
 </form>
 <p><a href="{{ url_for('pages.home') }}">Back to hangouts</a></p>
+</div>
 {% endblock %}
