@@ -1,35 +1,42 @@
 # Open Seat
 
-[One sentence: what this project does and who it's for.]
+A small scale web app that helps Marcy fellows meet people outside their cohort through casual hangouts.
 
 ## Stakeholder & Business Problem
 
-**Who it's for:** [The stakeholder or end user, e.g., "fellows in the newest cohort who need help with setup"]
+**Who it's for:** Marcy fellows who want to meet people outside their own cohort.
 
-**The problem:** [What's hard or broken for them today, in plain words]
+**The problem:** Established friend groups, awkward first conversations and fear of being judged make it hard for fellows to connect across cohorts.
 
-**Why it matters:** [The cost of the problem: time, money, risk, missed opportunities]
+**Why it matters:** Fellows miss out on friendships, help, and the community side of Marcy.
 
-**What I learned from users or stakeholders:** [Who you talked to (roles), what they said, and what you changed because of it. If you didn't talk to anyone, write the two questions you would ask them.]
+**What I learned from users or stakeholders:** I talked to fellows in two SWE classes and a Data Analytics class. They described established friend groups, awkward in-person conversations and a fear of being judged, so I built open hangouts that are easy to join and help hosts welcome newcomers.
 
 ---
 
 ## Methodology
 
-**Approach:** [In 2–3 sentences, how the project works, from input to result]
+**Approach:** Fellows browse upcoming hangouts, join one, or host their own. A Flask app saves everything in SQLite, and Gemini can suggest a title and "What to expect" note.
 
 **Steps:**
-1. [e.g., Talked to 4 fellows from two cohorts and picked one problem]
-2. [e.g., Wrote a short spec, then asked AI for a plan before any code]
-3. [e.g., Built the smallest version: posting a question and matching it to someone]
-4. [e.g., Tested it, found what the AI got wrong, fixed it]
+1. Talked to fellows in two SWE classes and a Data Analytics class, then defined the problem in one sentence.
+2. Chose the core features (see, host and join hangouts) and left out accounts and chat.
+3. Documented the features, form rules and working rules in `CLAUDE.md`.
+4. Built features on separate branches with Claude Code, reviewing its plans first and merging through pull requests.
+5. Reviewed and tested the code, then added missing length limits and replaced the cohort text box with a dropdown.
+6. Created a mockup and redesigned the app to match it, with light and dark modes.
 
+    
 **Tools and data:**
 | Tool, library or data source | What I used it for |
 |---|---|
-| [e.g., Python, FastAPI / pandas, Tableau] | [e.g., the API / cleaning and analysis] |
-| [e.g., Claude Sonnet] | [e.g., planning, first drafts of functions and tests] |
-| [Data source, if any] | [Where it came from and how big it is] |
+| Python, Flask | The web app |
+| SQLite | Saving hangouts and joins |
+| HTML, CSS, JavaScript | Pages, themes and pop-ups |
+| Gemini (google-genai) | "Help me host" suggestions|
+| pytest | Testing |
+| Claude chat, Claude Code | Planning, building and review|
+| Sample data (`src/sample_data.py`) | 4 made-up hangouts I used to fill the app for demos |
 
 **Key decisions and trade-offs:**
 | Decision | What I chose | What I didn't choose, and why |
